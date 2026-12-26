@@ -625,8 +625,9 @@ message ListSharesRequest {
   optional string cursor = 2;
   // Only these summaries; all when empty.
   repeated Summary summaries = 3;
-  // Matches the source, the URL, the text, the candidates' titles, genres and
-  // keywords.
+  // Words that must all be there, whatever their case or accents, each as the
+  // start of a word: in the source, the URL, the text, the caption, the author,
+  // the candidates' titles (original ones too), years, genres and keywords.
   optional string query = 4;
   // Only the Shares with a Candidate of one of these genres ("Horreur");
   // all when empty.

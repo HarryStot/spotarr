@@ -38,15 +38,10 @@ test("filters by Summary", () => {
   expect(page.shares.map((s) => s.id)).toEqual(["shr_3", "shr_1"]);
 });
 
-test("searches the text and the candidates' titles, ignoring case", () => {
-  expect(
-    historyPage(history, { limit: 10, summaries: [], query: "cillian" }).shares.map((s) => s.id),
-  ).toEqual(["shr_3"]);
-  expect(
-    historyPage(history, { limit: 10, summaries: [], query: "TITLE OF SHR_2" }).shares.map(
-      (s) => s.id,
-    ),
-  ).toEqual(["shr_2"]);
+test("keeps only the Shares a search found", () => {
+  const page = historyPage(history, { limit: 10, summaries: [], found: new Set(["shr_2"]) });
+  expect(page.shares.map((s) => s.id)).toEqual(["shr_2"]);
+  expect(historyPage(history, { summaries: [], found: new Set() }).shares).toEqual([]);
 });
 
 test("counts cover the whole history, whatever the filters", () => {
@@ -93,11 +88,6 @@ test("counts Shares per genre over the whole history, most first, then alphabeti
   ]);
 });
 
-test("the text search finds a genre", () => {
-  const page = historyPage(genred, { limit: 10, summaries: [], query: "comédie" });
-  expect(page.shares.map((s) => s.id)).toEqual(["shr_2"]);
-});
-
 // Two Shares with keywords, the oldest one without.
 function withKeywords(id: string, keywords: string[] | undefined): Share {
   const base = share(id, "TO_CHOOSE");
@@ -127,9 +117,4 @@ test("counts Shares per keyword over the whole history, most first, then alphabe
     { keyword: "based on novel or book", count: 1 },
     { keyword: "detective", count: 1 },
   ]);
-});
-
-test("the text search finds a keyword", () => {
-  const page = historyPage(tagged, { limit: 10, summaries: [], query: "novel" });
-  expect(page.shares.map((s) => s.id)).toEqual(["shr_3"]);
 });

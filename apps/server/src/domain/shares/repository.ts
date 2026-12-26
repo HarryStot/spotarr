@@ -2,6 +2,7 @@ import { type Kysely, sql, type Updateable } from "kysely";
 import type { DB } from "../../db";
 import type { Shares } from "../../db/gen/types";
 import type { Effort } from "../../integrations/llm/client";
+import { searchExpression } from "./rules/search";
 import { summaryOf } from "./rules/summary";
 import {
   type Addition,
@@ -126,13 +127,22 @@ export class ShareRepository {
       .select(["share_id", "position", "at_ms"])
       .orderBy("position")
       .execute();
+    // Grouped once: looking through every frame for each Share took 0.9 s at 5,000 Shares.
+    const additionsOf = Map.groupBy(additions, (addition) => addition.share_id);
+    const framesOf = Map.groupBy(frames, (frame) => frame.share_id);
     return rows.map((row) =>
-      toShare(
-        row,
-        additions.filter((a) => a.share_id === row.id),
-        frames.filter((f) => f.share_id === row.id),
-      ),
+      toShare(row, additionsOf.get(row.id) ?? [], framesOf.get(row.id) ?? []),
     );
+  }
+
+  // The ids of the Shares holding every word of `query`, in SQLite's full-text
+  // index (the search migration says what it holds).
+  async search(query: string): Promise<Set<string>> {
+    const expression = searchExpression(query);
+    if (!expression) return new Set();
+    const found = await sql<{ share_id: string }>`
+      SELECT share_id FROM shares_search WHERE shares_search MATCH ${expression}`.execute(this.db);
+    return new Set(found.rows.map((row) => row.share_id));
   }
 
   // What the Identification works on, image included.

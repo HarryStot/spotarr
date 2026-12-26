@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { sql } from "kysely";
 import { openDatabase } from "./index";
+import { up as upSearch } from "./migrations/2026-12-26T1100-search";
 
 test("a SELECT returns rows through the bun:sqlite dialect", async () => {
   const db = await openDatabase(":memory:");
@@ -73,9 +74,25 @@ test("a file database runs in WAL mode and migrates only once", async () => {
       "2026-10-15T1000-library-state-from-additions",
       "2026-10-17T1000-rule-action",
       "2026-10-18T1500-drop-webhooks",
+      "2026-12-26T1100-search",
     ]);
     await db.destroy();
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("the migration indexes the Shares already there", async () => {
+  const db = await openDatabase(":memory:");
+  for (const trigger of ["insert", "update", "delete"]) {
+    await sql`DROP TRIGGER ${sql.ref(`shares_search_${trigger}`)}`.execute(db);
+  }
+  await sql`DROP TABLE shares_search`.execute(db);
+  await db.insertInto("shares").values({ id: "shr_1", input_text: "à voir : Amélie" }).execute();
+
+  await upSearch(db);
+
+  const { rows } = await sql`
+    SELECT share_id FROM shares_search WHERE shares_search MATCH 'amelie'`.execute(db);
+  expect(rows).toEqual([{ share_id: "shr_1" }]);
 });

@@ -8,9 +8,8 @@ export type HistoryRequest = {
   cursor?: string;
   // Only these Summaries; all when empty.
   summaries: Summary[];
-  // Searched in the source, the URL, the text, the candidates' titles, genres
-  // and keywords.
-  query?: string;
+  // Only the Shares with one of these ids, the ones a search found; all when absent.
+  found?: Set<string>;
   // Only the Shares with a Candidate of one of these genres; all when empty.
   genres?: string[];
   // Only the Shares with a Candidate tagged with one of these keywords; all when empty.
@@ -19,7 +18,7 @@ export type HistoryRequest = {
 
 // One page of the history, newest first. `shares` is the whole history, newest first.
 export function historyPage(shares: Share[], request: HistoryRequest) {
-  const { cursor, summaries, query } = request;
+  const { cursor, summaries, found } = request;
   const genres = request.genres ?? [];
   const keywords = request.keywords ?? [];
   if (request.limit !== undefined && request.limit < 1) {
@@ -30,7 +29,7 @@ export function historyPage(shares: Share[], request: HistoryRequest) {
   const matching = shares.filter(
     (share) =>
       (summaries.length === 0 || summaries.includes(share.summary)) &&
-      (!query || matches(share, query)) &&
+      (!found || found.has(share.id)) &&
       (genres.length === 0 || genres.some((genre) => hasGenre(share, genre))) &&
       (keywords.length === 0 || keywords.some((keyword) => hasKeyword(share, keyword))) &&
       // Ids sort by creation time, so "after the cursor" means "older than it".
@@ -86,16 +85,4 @@ function countBySummary(shares: Share[]): Map<Summary, number> {
   const counts = new Map<Summary, number>();
   for (const share of shares) counts.set(share.summary, (counts.get(share.summary) ?? 0) + 1);
   return counts;
-}
-
-function matches(share: Share, query: string): boolean {
-  const words = [
-    share.source,
-    share.input.url,
-    share.input.text,
-    ...share.candidates.map((c) => c.title),
-    ...share.candidates.flatMap((c) => c.genres ?? []),
-    ...share.candidates.flatMap((c) => c.keywords ?? []),
-  ];
-  return words.join(" ").toLowerCase().includes(query.toLowerCase());
 }

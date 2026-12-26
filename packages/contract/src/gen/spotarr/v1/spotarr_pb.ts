@@ -1801,8 +1801,9 @@ export type ListSharesRequest = Message<"spotarr.v1.ListSharesRequest"> & {
   summaries: Summary[];
 
   /**
-   * Matches the source, the URL, the text, the candidates' titles, genres and
-   * keywords.
+   * Words that must all be there, whatever their case or accents, each as the
+   * start of a word: in the source, the URL, the text, the caption, the author,
+   * the candidates' titles (original ones too), years, genres and keywords.
    *
    * @generated from field: optional string query = 4;
    */

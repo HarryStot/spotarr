@@ -14,7 +14,8 @@ await generate({
   db,
   dialect: new SqliteDialect(),
   outFile: new URL("../src/db/gen/types.ts", import.meta.url).pathname,
-  excludePattern: "kysely_*",
+  // shares_search and its shadow tables are FTS5's: only read through raw SQL.
+  excludePattern: "{kysely_*,shares_search*}",
   // bun:sqlite returns blobs as Uint8Array, not Node's Buffer.
   typeMapping: { blob: "Uint8Array" },
 });

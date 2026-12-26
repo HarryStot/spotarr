@@ -6,7 +6,7 @@ import { countByGenre, type HistoryRequest, historyPage } from "./history";
 
 const filters = fc.record({
   summaries: fc.array(summary, { maxLength: 2 }),
-  query: fc.option(fc.constantFrom("dune", "DRAMA", "x"), { nil: undefined }),
+  found: fc.option(fc.constant(new Set(["shr_0000", "shr_0002", "shr_0003"])), { nil: undefined }),
   genres: fc.array(fc.constantFrom("Drama", "Comedy"), { maxLength: 1 }),
 });
 

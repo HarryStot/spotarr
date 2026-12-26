@@ -34,7 +34,7 @@ const ListSharesInput = {
     .string()
     .optional()
     .describe(
-      'A word or a title, searched as is (case-insensitive, not by meaning) in the shared URL and text, the source ("instagram.com") and the Candidates\' titles, genres and keywords. E.g. "Dune" or "tiktok". Not a sentence: "a funny movie" matches nothing.',
+      'Words that must all be there, whatever their order, case or accents (not searched by meaning): in the shared URL and text, the caption and author of the post, the source ("instagram.com") and the Candidates\' titles, original titles, years, genres and keywords. The start of a word is enough: "inter" finds "Interstellar". E.g. "Dune" or "tiktok". Not a sentence: "a funny movie" matches little.',
     ),
   summaries: z
     .array(z.enum(SUMMARIES))
