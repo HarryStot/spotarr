@@ -1,4 +1,4 @@
-import { isUnknownSiteError } from "../../../integrations/ytdlp/ytdlp";
+import { isUnknownSiteError, type PostComment } from "../../../integrations/ytdlp/ytdlp";
 import type { Settings } from "../../settings/schema";
 import type { DirectId } from "./direct-ids";
 import type { Pictures } from "./pictures";
@@ -12,6 +12,8 @@ export type Link = {
   extractor: "video" | "pictures" | "web";
   caption?: string;
   author?: string;
+  // The first comments under a post, for the LLM only: not kept.
+  comments?: PostComment[];
   // A web page's text, for the LLM only: not kept.
   text?: string;
   images: Uint8Array[];
@@ -105,6 +107,7 @@ function fromVideo(video: Video): Link {
     extractor: "video",
     caption: video.caption,
     author: video.author,
+    comments: video.comments,
     images: [],
     watch: video.watch,
   };
@@ -115,6 +118,7 @@ function fromPictures(post: Pictures): Link {
     extractor: "pictures",
     caption: post.caption,
     author: post.author,
+    comments: post.comments,
     images: post.pictures,
     firstImageInView: post.firstInView,
   };

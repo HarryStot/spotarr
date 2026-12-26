@@ -75,7 +75,12 @@ export const rule: fc.Arbitrary<Rule> = fc.record(
     id: fc.uuid(),
     name: word,
     enabled: fc.boolean(),
-    action: fc.constantFrom<Rule["action"]>("SEERR_REQUEST", "SEERR_WATCHLIST", "SNUG_WATCHLIST"),
+    action: fc.constantFrom<Rule["action"]>(
+      "SEERR_REQUEST",
+      "SEERR_WATCHLIST",
+      "SNUG_WATCHLIST",
+      "REFRACT_WATCHLIST",
+    ),
     type,
     onlyOne: fc.boolean(),
     minConfidence: fc.integer({ min: 1, max: 100 }),

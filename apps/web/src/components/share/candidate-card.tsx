@@ -312,7 +312,7 @@ function NothingSetUp() {
       search={{ section: "connections" }}
       className="text-sm text-text-muted underline"
     >
-      Connect Seerr or Snug to add it
+      Connect Seerr, Refract or Snug to add it
     </Link>
   );
 }

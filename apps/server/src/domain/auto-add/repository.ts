@@ -58,6 +58,7 @@ export class RuleRepository {
 function actionOf(action: string): Rule["action"] {
   if (action === "SEERR_WATCHLIST") return "SEERR_WATCHLIST";
   if (action === "SNUG_WATCHLIST") return "SNUG_WATCHLIST";
+  if (action === "REFRACT_WATCHLIST") return "REFRACT_WATCHLIST";
   return "SEERR_REQUEST";
 }
 

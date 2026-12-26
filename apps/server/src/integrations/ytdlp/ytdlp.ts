@@ -5,17 +5,35 @@ import { run } from "../process";
 
 // What yt-dlp reads at a link: a video, or a post made of pictures (an
 // Instagram photo post or carousel), with the address of each picture.
-export type VideoInfo = { kind: "video"; caption?: string; author?: string };
+export type PostComment = { text: string; likes: number; byAuthor: boolean };
+export type VideoInfo = {
+  kind: "video";
+  caption?: string;
+  author?: string;
+  comments?: PostComment[];
+};
 export type PicturesInfo = {
   kind: "pictures";
   caption?: string;
   author?: string;
+  comments?: PostComment[];
   pictureUrls: string[];
 };
 
 // A slide is a post, or one entry of a carousel. A picture has no formats;
 // `thumbnail` is the picture itself, or a video's cover.
+const Comments = z
+  .array(
+    z.object({
+      text: z.string().nullish(),
+      author: z.string().nullish(),
+      author_id: z.string().nullish(),
+      like_count: z.number().nullish(),
+    }),
+  )
+  .nullish();
 const Slide = z.object({
+  comments: Comments,
   formats: z.array(z.unknown()).nullish(),
   thumbnail: z.string().nullish(),
 });
@@ -25,6 +43,7 @@ const YtDlpJson = Slide.extend({
   description: z.string().nullish(),
   uploader: z.string().nullish(),
   channel: z.string().nullish(),
+  uploader_id: z.string().nullish(),
   entries: z.array(Slide).nullish(),
 });
 
@@ -55,14 +74,30 @@ export function parsePostInfo(json: string): VideoInfo | PicturesInfo {
   const author = info.uploader || info.channel || undefined;
   // A carousel lists its slides; any other post is a slide of its own.
   const slides = info.entries ?? [info];
-  if (slides.every(hasVideo)) return { kind: "video", caption, author };
+  const comments = commentsOf(info);
+  if (slides.every(hasVideo)) return { kind: "video", caption, author, comments };
 
   // A carousel holding pictures is read as pictures, a video's cover included.
   const pictureUrls: string[] = [];
   for (const slide of slides) {
     if (slide.thumbnail) pictureUrls.push(slide.thumbnail);
   }
-  return { kind: "pictures", caption, author, pictureUrls };
+  return { kind: "pictures", caption, author, comments, pictureUrls };
+}
+
+// The post's first comments, which Instagram gives with it (only those: not the
+// answers under them). A carousel repeats them on each slide. Undefined when
+// there are none.
+function commentsOf(info: z.infer<typeof YtDlpJson>): PostComment[] | undefined {
+  const comments: PostComment[] = [];
+  for (const comment of info.comments ?? info.entries?.[0]?.comments ?? []) {
+    if (!comment.text) continue;
+    const byAuthor =
+      (!!comment.author_id && comment.author_id === info.uploader_id) ||
+      (!!comment.author && comment.author === info.channel);
+    comments.push({ text: comment.text, likes: comment.like_count ?? 0, byAuthor });
+  }
+  return comments.length > 0 ? comments : undefined;
 }
 
 function hasVideo(slide: z.infer<typeof Slide>): boolean {

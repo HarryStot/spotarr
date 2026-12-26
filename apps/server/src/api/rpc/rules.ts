@@ -75,6 +75,7 @@ function fromMessage(rule: RuleMessage | undefined): Rule {
 function actionOf(action: RuleAction | undefined): Rule["action"] {
   if (action === RuleAction.SEERR_WATCHLIST) return "SEERR_WATCHLIST";
   if (action === RuleAction.SNUG_WATCHLIST) return "SNUG_WATCHLIST";
+  if (action === RuleAction.REFRACT_WATCHLIST) return "REFRACT_WATCHLIST";
   return "SEERR_REQUEST";
 }
 

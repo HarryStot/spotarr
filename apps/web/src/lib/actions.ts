@@ -1,5 +1,5 @@
 import { MediaType, RuleAction, type Settings } from "@spotarr/contract";
-import { Bookmark, type LucideIcon, Plus, Sofa } from "lucide-react";
+import { Bookmark, Clapperboard, type LucideIcon, Plus, Sofa } from "lucide-react";
 import { actionsSetUp } from "./rules";
 
 // How an Action reads on a Share's buttons. The same Actions as a Rule's.
@@ -35,6 +35,13 @@ export const ACTION_BUTTONS: Record<
     short: "Snug",
     done: "In Snug's Watchlist",
     icon: Sofa,
+  },
+  [RuleAction.REFRACT_WATCHLIST]: {
+    label: "Add to Refract's watchlist",
+    phone: "Add to Refract",
+    short: "Refract",
+    done: "In Refract's watchlist",
+    icon: Clapperboard,
   },
 };
 

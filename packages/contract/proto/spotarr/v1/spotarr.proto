@@ -185,6 +185,7 @@ message Settings {
   SnugSettings snug = 9;
   ShareActionsSettings share_actions = 10;
   AppLinkSettings app_link = 11;
+  RefractSettings refract = 12;
 }
 
 // The App link: a link on each Candidate to its page in another app, such as
@@ -230,9 +231,17 @@ message SnugSettings {
   optional string watchlist_url = 1;
 }
 
+// Refract, the tracker of movies and TV shows: https://getrefract.app.
+message RefractSettings {
+  // A personal key created in Refract, "rfk_…", with the scopes library:read
+  // and library:write. Empty: off, and REFRACT_WATCHLIST is not offered.
+  optional string api_key = 1;
+}
+
 // The big button on a Share's best match, by type. The other Actions set up
 // show as smaller buttons. Written as a RuleAction's name without its prefix:
-// "SEERR_REQUEST", "SEERR_WATCHLIST" or "SNUG_WATCHLIST" (TV shows only).
+// "SEERR_REQUEST", "SEERR_WATCHLIST", "REFRACT_WATCHLIST" or "SNUG_WATCHLIST"
+// (TV shows only).
 // Empty: the first Action set up.
 message ShareActionsSettings {
   optional string movie = 1;
@@ -787,6 +796,9 @@ enum RuleAction {
   // On Snug's Watchlist (the series tracker): nothing is requested. TV shows
   // only; a Rule with it must be limited to TV shows.
   RULE_ACTION_SNUG_WATCHLIST = 3;
+  // On Refract's watchlist: nothing is requested. A title Refract already has
+  // keeps its status there.
+  RULE_ACTION_REFRACT_WATCHLIST = 4;
 }
 
 message ListRulesRequest {}

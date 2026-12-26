@@ -45,3 +45,9 @@ test("a main Action no longer set up is skipped", () => {
   });
   expect(shareActions(settings, MediaType.TV)[0]).toBe(RuleAction.SEERR_REQUEST);
 });
+
+test("Refract takes movies and TV shows, once its key is set", () => {
+  const settings = create(SettingsSchema, { refract: { apiKey: "rfk_x" } });
+  expect(shareActions(settings, MediaType.MOVIE)).toEqual([RuleAction.REFRACT_WATCHLIST]);
+  expect(shareActions(settings, MediaType.TV)).toEqual([RuleAction.REFRACT_WATCHLIST]);
+});

@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { extractAudio } from "../../../integrations/ffmpeg/audio";
 import { extractFrames, type Frame } from "../../../integrations/ffmpeg/frames";
-import { downloadVideo } from "../../../integrations/ytdlp/ytdlp";
+import { downloadVideo, type PostComment } from "../../../integrations/ytdlp/ytdlp";
 import type { Settings } from "../../settings/schema";
 
 // What watching a video gives.
@@ -14,6 +14,7 @@ export type Video = {
   kind: "video";
   caption?: string;
   author?: string;
+  comments?: PostComment[];
   watch: () => Promise<Footage>;
 };
 

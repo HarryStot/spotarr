@@ -7,6 +7,7 @@ import type {
   RetryRequest,
   ShareInput,
 } from "../../shares/types";
+import { authorsWords, commentsText } from "../comments";
 import { confirmOnTmdb } from "../confirm-on-tmdb";
 import { type DirectId, findDirectIds } from "../extractors/direct-ids";
 import type { Link } from "../extractors/link";
@@ -72,7 +73,7 @@ export async function identifyShare(
   const textAsked = !again && !!text && namesAWork(text);
   let costUsd: number | undefined;
   if (textAsked) {
-    const asked = await askCaption(shareId, { caption: text }, deps);
+    const asked = await askCaption(shareId, { clues: { caption: text } }, deps);
     if (asked.result) return asked.result;
     costUsd = asked.costUsd;
   }
@@ -86,6 +87,7 @@ export async function identifyShare(
     (link) => ({
       extractor: link.extractor,
       images: link.images.length,
+      comments: link.comments?.length ?? 0,
       directIds: link.directIds?.length ?? 0,
     }),
   ).catch((error: Error) => error);
@@ -94,6 +96,7 @@ export async function identifyShare(
     return withCost(costUsd, await orFail(read, fromText()));
   }
   const clues: Clues = { caption: read.caption ?? text, author: read.author };
+  const comments = commentsText(read.comments);
 
   // 5. A web page linking to IMDb or TMDB (Letterboxd, Wikipedia) names its work:
   // certain, no LLM.
@@ -114,32 +117,34 @@ export async function identifyShare(
   const { watch } = read;
   if (!watch) {
     const { images, firstImageInView } = read;
-    const llmInput = { clues, hint, text: read.text, images, firstImageInView };
+    const llmInput = { clues, hint, text: read.text, comments, images, firstImageInView };
     return withCost(costUsd, await askLlm(shareId, read.extractor, llmInput, deps));
   }
 
-  // 7. A video whose caption names the works is not downloaded.
-  if (!again && !textAsked && clues.caption && namesAWork(clues.caption)) {
-    const asked = await askCaption(shareId, clues, deps);
+  // 7. A video whose caption, or its author's own comment, names the works is
+  // not downloaded.
+  const authorSaid = `${clues.caption ?? ""}\n${authorsWords(read.comments)}`;
+  if (!again && !textAsked && namesAWork(authorSaid)) {
+    const asked = await askCaption(shareId, { clues, comments }, deps);
     if (asked.result) return asked.result;
     costUsd = asked.costUsd;
   }
 
   // 8. Otherwise the LLM looks at its frames and listens to its sound. If it
-  // cannot be downloaded (Instagram's login wall), its caption and cover may do.
+  // cannot be downloaded (Instagram's login wall), its caption, comments and cover may do.
   const footage = await step(shareId, "watch", watch, ({ frames, audio }) => ({
     images: frames.length,
     audio: !!audio,
   })).catch((error: Error) => error);
   if (footage instanceof Error) {
     const images = (await read.pagePictures?.()) ?? [];
-    if (!clues.caption && images.length === 0) throw footage;
-    const fromCaption = askLlm(shareId, "caption", { clues, hint, images }, deps);
+    if (!clues.caption && !comments && images.length === 0) throw footage;
+    const fromCaption = askLlm(shareId, "caption", { clues, hint, comments, images }, deps);
     return withCost(costUsd, await orFail(footage, fromCaption));
   }
   const { frames, audio } = footage;
   const images = frames.map((frame) => frame.jpeg);
-  const result = await askLlm(shareId, "video", { clues, hint, images, audio }, deps);
+  const result = await askLlm(shareId, "video", { clues, hint, comments, images, audio }, deps);
   return withCost(costUsd, {
     ...result,
     // Kept to show on the Share's page; the full frames only served the LLM.
@@ -151,13 +156,13 @@ export async function identifyShare(
 // work and TMDB knows them all; what it cost either way.
 async function askCaption(
   shareId: string,
-  clues: Clues,
+  llmInput: Pick<LlmInput, "clues" | "comments">,
   deps: IdentifyDeps,
 ): Promise<{ result?: IdentificationResult; costUsd?: number }> {
   const { answer, costUsd } = await step(
     shareId,
     "llm-caption",
-    () => guessFromCaption(clues, deps.llm),
+    () => guessFromCaption(llmInput, deps.llm),
     (reply) => ({ guesses: reply.answer.guesses.length, costUsd: reply.costUsd }),
   );
   const { guesses, reasoning } = answer;
@@ -171,8 +176,8 @@ async function askCaption(
     result: {
       status: "READY",
       method: "LLM",
-      extractors: ["caption"],
-      clues,
+      extractors: sourcesOf("caption", llmInput),
+      clues: llmInput.clues,
       reasoning,
       candidates,
       llmCostUsd: costUsd,
@@ -198,12 +203,17 @@ async function askLlm(
   return {
     status: candidates.length > 0 ? "READY" : "NO_MATCH",
     method: "LLM",
-    extractors: [extractor],
+    extractors: sourcesOf(extractor, llmInput),
     clues: llmInput.clues,
     reasoning: answer.reasoning,
     candidates,
     llmCostUsd: costUsd,
   };
+}
+
+// The comments show among the Sources when the LLM got some.
+function sourcesOf(extractor: string, { comments }: Pick<LlmInput, "comments">): string[] {
+  return comments ? [extractor, "comments"] : [extractor];
 }
 
 function confirm(shareId: string, guesses: Guess[], tmdb: Tmdb): Promise<Candidate[]> {

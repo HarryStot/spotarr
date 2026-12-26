@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { SpotarrError } from "../../../errors";
 import { resizePicture } from "../../../integrations/ffmpeg/picture";
 import { downloadImage } from "../../../integrations/web/page";
-import type { PicturesInfo } from "../../../integrations/ytdlp/ytdlp";
+import type { PicturesInfo, PostComment } from "../../../integrations/ytdlp/ytdlp";
 
 // A post made of pictures: an Instagram photo post, or a carousel. When the
 // link was shared from one of a carousel's pictures, it comes first and
@@ -13,6 +13,7 @@ export type Pictures = {
   kind: "pictures";
   caption?: string;
   author?: string;
+  comments?: PostComment[];
   pictures: Uint8Array[];
   firstInView: boolean;
 };
@@ -30,6 +31,7 @@ export async function readPictures(url: string, info: PicturesInfo): Promise<Pic
     kind: "pictures",
     caption: info.caption,
     author: info.author,
+    comments: info.comments,
     pictures,
     // The picture in view may be the one that failed to download.
     firstInView: firstInView && downloaded[0] !== undefined,

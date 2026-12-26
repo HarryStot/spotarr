@@ -16,10 +16,15 @@ export const ConditionsSchema = z.object({
 });
 
 // What a Rule does with a Candidate: request it through Seerr, or put it in
-// Seerr's or Snug's watchlist, which requests nothing. Each Action names the
+// Seerr's, Snug's or Refract's watchlist, which requests nothing. Each Action names the
 // connection it belongs to: Radarr and Sonarr have no watchlist, they will
 // bring their own. Snug tracks TV shows only.
-const ACTIONS = ["SEERR_REQUEST", "SEERR_WATCHLIST", "SNUG_WATCHLIST"] as const;
+const ACTIONS = [
+  "SEERR_REQUEST",
+  "SEERR_WATCHLIST",
+  "SNUG_WATCHLIST",
+  "REFRACT_WATCHLIST",
+] as const;
 
 // What SaveRule accepts.
 export const RuleSchema = ConditionsSchema.extend({

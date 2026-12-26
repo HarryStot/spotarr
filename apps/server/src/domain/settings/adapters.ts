@@ -1,5 +1,6 @@
 import { Jellyfin } from "../../integrations/jellyfin/client";
 import type { LlmConfig } from "../../integrations/llm/client";
+import type { RefractConfig } from "../../integrations/refract/client";
 import { Seerr } from "../../integrations/seerr/client";
 import type { SnugConfig } from "../../integrations/snug/client";
 import { Tmdb } from "../../integrations/tmdb/client";
@@ -27,6 +28,11 @@ export function jellyfinFrom({ jellyfin }: Settings): Jellyfin {
 // Undefined while Snug's Watchlist URL is empty: Snug is off.
 export function snugConfigFrom({ snug }: Settings): SnugConfig | undefined {
   return snug.watchlistUrl ? { watchlistUrl: snug.watchlistUrl } : undefined;
+}
+
+// Undefined while Refract's key is empty: Refract is off.
+export function refractConfigFrom({ refract }: Settings): RefractConfig | undefined {
+  return refract.apiKey ? { apiKey: refract.apiKey } : undefined;
 }
 
 export function llmConfigFrom({ identification }: Settings): LlmConfig {

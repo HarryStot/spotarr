@@ -1,5 +1,6 @@
 import { log } from "../../../log";
 import type { RuleRepository } from "../../auto-add/repository";
+import { addToRefract } from "../../refract/use-cases/add-to-refract";
 import type { SettingsRepository } from "../../settings/repository";
 import type { ShareRepository } from "../../shares/repository";
 import { candidatesToAutoAdd } from "../../shares/rules/candidates-to-auto-add";
@@ -14,7 +15,7 @@ type EndIdentificationDeps = {
 };
 
 // When an Identification ends, auto add requests the Candidates its Rules
-// allow, or puts them in Seerr's or Snug's watchlist when the Rule says so.
+// allow, or puts them in Seerr's, Snug's or Refract's watchlist when the Rule says so.
 export async function endIdentification(
   shareId: string,
   { shares, settings, rules }: EndIdentificationDeps,
@@ -30,17 +31,22 @@ export async function endIdentification(
   for (const { candidate, rule } of additions) {
     // Without Seerr, a Rule for Seerr has nowhere to add: it does nothing,
     // rather than a failed Addition on every Share.
-    if (rule.action !== "SNUG_WATCHLIST" && !hasSeerr) continue;
+    const needsSeerr = rule.action === "SEERR_REQUEST" || rule.action === "SEERR_WATCHLIST";
+    if (needsSeerr && !hasSeerr) continue;
     if (rule.action === "SEERR_WATCHLIST") {
       await watchTitle(share.id, candidate, rule.name, settings);
       continue;
     }
-    if (rule.action === "SNUG_WATCHLIST") {
-      // Like Seerr's watchlist: Snug failing is logged and never fails the Share.
-      await addToSnug(share.id, candidate, { shares, settings }).catch((error) =>
+    if (rule.action === "SNUG_WATCHLIST" || rule.action === "REFRACT_WATCHLIST") {
+      // Like Seerr's watchlist: a failure is logged and never fails the Share.
+      const [step, add] =
+        rule.action === "SNUG_WATCHLIST"
+          ? (["snug", addToSnug] as const)
+          : (["refract", addToRefract] as const);
+      await add(share.id, candidate, { shares, settings }).catch((error) =>
         log({
           shareId: share.id,
-          step: "snug",
+          step,
           tmdbId: candidate.tmdbId,
           rule: rule.name,
           error: String(error),

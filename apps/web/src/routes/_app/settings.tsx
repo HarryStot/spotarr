@@ -12,6 +12,7 @@ import type { Form } from "../../components/settings/fields";
 import { IdentificationSection } from "../../components/settings/identification-section";
 import { CollectionSection, JellyfinSection } from "../../components/settings/jellyfin-section";
 import { McpSection } from "../../components/settings/mcp-section";
+import { RefractSection } from "../../components/settings/refract-section";
 import { RulesSection } from "../../components/settings/rules-section";
 import { SaveBar } from "../../components/settings/save-bar";
 import { SeerrSection } from "../../components/settings/seerr-section";
@@ -48,7 +49,7 @@ function tabOf(field: string): SectionId | undefined {
   const prefix = field.split(".")[0] ?? "";
   if (prefix === "identification" || prefix === "extraction") return "identification";
   if (prefix === "seerr" || prefix === "jellyfin" || prefix === "snug") return "connections";
-  if (prefix === "appLink") return "connections";
+  if (prefix === "refract" || prefix === "appLink") return "connections";
   if (prefix === "access") return "access";
   if (prefix === "shareActions") return "automation";
   return undefined;
@@ -132,6 +133,7 @@ function SettingsForm({ saved }: { saved: Values }) {
           <>
             <SeerrSection form={form} />
             <JellyfinSection form={form} />
+            <RefractSection form={form} />
             <SnugSection form={form} />
             <AppLinkSection form={form} />
           </>

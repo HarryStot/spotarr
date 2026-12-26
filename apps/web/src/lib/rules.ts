@@ -25,7 +25,7 @@ function ratingOf(rule: Rule): string | undefined {
 }
 
 // The Actions a Rule can take: those of the connections set up. Seerr's need
-// its URL and API key, Snug's its Watchlist URL; Radarr and Sonarr will bring
+// its URL and API key, Snug's its Watchlist URL, Refract's its key; Radarr and Sonarr will bring
 // their own.
 export function actionsSetUp(settings: Settings | undefined): RuleAction[] {
   const actions: RuleAction[] = [];
@@ -33,5 +33,6 @@ export function actionsSetUp(settings: Settings | undefined): RuleAction[] {
     actions.push(RuleAction.SEERR_REQUEST, RuleAction.SEERR_WATCHLIST);
   }
   if (settings?.snug?.watchlistUrl) actions.push(RuleAction.SNUG_WATCHLIST);
+  if (settings?.refract?.apiKey) actions.push(RuleAction.REFRACT_WATCHLIST);
   return actions;
 }

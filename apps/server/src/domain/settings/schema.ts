@@ -70,6 +70,12 @@ export const SettingsSchema = z.object({
       watchlistUrl: optionalUrl.default(""),
     })
     .prefault({}),
+  refract: z
+    .object({
+      // A personal key of Refract, "rfk_…". Empty: Refract is off.
+      apiKey: z.string().trim().default(""),
+    })
+    .prefault({}),
   // The App link: another app's page of a title. An empty link: none for that type.
   appLink: z
     .object({
@@ -85,8 +91,10 @@ export const SettingsSchema = z.object({
   // Snug tracks TV shows only, so it can't be the movies' one.
   shareActions: z
     .object({
-      movie: z.enum(["", "SEERR_REQUEST", "SEERR_WATCHLIST"]).default(""),
-      tv: z.enum(["", "SEERR_REQUEST", "SEERR_WATCHLIST", "SNUG_WATCHLIST"]).default(""),
+      movie: z.enum(["", "SEERR_REQUEST", "SEERR_WATCHLIST", "REFRACT_WATCHLIST"]).default(""),
+      tv: z
+        .enum(["", "SEERR_REQUEST", "SEERR_WATCHLIST", "SNUG_WATCHLIST", "REFRACT_WATCHLIST"])
+        .default(""),
     })
     .prefault({}),
   extraction: z

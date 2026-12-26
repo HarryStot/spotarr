@@ -18,6 +18,7 @@ const ACTION_LABELS: Record<RuleAction, string> = {
   [RuleAction.SEERR_REQUEST]: "Request in Seerr (downloads)",
   [RuleAction.SEERR_WATCHLIST]: "Add to Seerr's watchlist (no download)",
   [RuleAction.SNUG_WATCHLIST]: "Add to Snug's Watchlist (TV shows, no download)",
+  [RuleAction.REFRACT_WATCHLIST]: "Add to Refract's watchlist (no download)",
 };
 
 const buttonClass = "h-9 rounded-md border border-border px-3 text-sm font-medium";
@@ -128,6 +129,7 @@ export function RuleCard({ rule, onDone }: { rule?: Rule; onDone?: () => void })
 function actionText(action: RuleAction): string {
   if (action === RuleAction.SEERR_WATCHLIST) return "add to Seerr's watchlist";
   if (action === RuleAction.SNUG_WATCHLIST) return "add to Snug's Watchlist";
+  if (action === RuleAction.REFRACT_WATCHLIST) return "add to Refract's watchlist";
   return "request in Seerr";
 }
 
@@ -340,9 +342,13 @@ function RuleForm({ rule, onDone }: { rule?: Rule; onDone: () => void }) {
   );
 }
 
-// A watchlist, Seerr's or Snug's: nothing is requested.
+// A watchlist, Seerr's, Snug's or Refract's: nothing is requested.
 function keepsForLater(action: RuleAction): boolean {
-  return action === RuleAction.SEERR_WATCHLIST || action === RuleAction.SNUG_WATCHLIST;
+  return (
+    action === RuleAction.SEERR_WATCHLIST ||
+    action === RuleAction.SNUG_WATCHLIST ||
+    action === RuleAction.REFRACT_WATCHLIST
+  );
 }
 
 // How many titles the Rule would have added over the latest Shares, and the

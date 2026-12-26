@@ -22,6 +22,7 @@ A reel, a TikTok, a YouTube video, an article, a film's page on Letterboxd, Allo
 
 - 📝 **Reads the caption first.** When it names every film, the video is not even downloaded. A Retry always watches it.
 - 🎞️ **Watches and listens.** Otherwise a video (Instagram, TikTok, YouTube…) is downloaded, and an LLM looks at a few frames and hears the sound. The title is often only said out loud.
+- 💭 **Reads the comments.** Those that come with an Instagram post go to the LLM too: the title is often only there, under a "movie?". Not the answers folded under a comment, which Instagram keeps for signed-in people.
 - 📰 **Reads any page.** A page linking to IMDb or TMDB (Letterboxd, Wikipedia) names its work at once, without the LLM. Any other link (an article, AlloCiné, a photo post, a poster) is read by the LLM: the page's title, description, text and pictures.
 - 🎯 **Confirms on TMDB.** It keeps the titles that exist on TMDB, with a poster and a confidence. A video or an article naming three films gives three candidates.
 - 🔤 **English title first**, the French one second and both searchable; or any two languages (Settings → Identification).
@@ -30,6 +31,7 @@ A reel, a TikTok, a YouTube video, an article, a film's page on Letterboxd, Allo
 - 📺 **Says where to watch it already**: pick your country and the streaming platforms you subscribe to (Settings → Streaming), and a candidate streaming on one of them links to it, next to a link to your library (Jellyfin, Plex) when the title is there. No need to add what you can already watch.
 - ⭐ **Keeps the rest for later.** A rule can put candidates in Seerr's watchlist instead of requesting them: nothing is downloaded, JellyTV shows them, and a title leaves the watchlist once available. Seerr must use Jellyfin or Emby: it hides its own watchlist from Plex accounts.
 - 🔗 **Opens a title in another app.** Set an App link (Settings → Connections → App link) and every candidate gets an Open button to its page there. With [Quai](https://quai.stream): `quai://movie/{tmdbId}` for movies, `quai://series/{tvdbId}` for TV shows.
+- 🎬 **Fills your Refract watchlist.** With a personal key of [Refract](https://getrefract.app) (Settings → Connections → Refract), a rule or a click puts movies and TV shows on its watchlist, without Seerr.
 - 🛋️ **Keeps TV shows in Snug.** With [Snug](https://github.com/mathieuletyrant/snug), a rule (or a click) puts a TV show on Snug's Watchlist instead of Seerr: say, movies to Seerr's watchlist and TV shows to Snug's. Set it in Settings → Connections → Snug with the URL Snug shows in its Settings → Integrations → Spotarr.
 - 📺 **Waits for you on the TV.** With Jellyfin, a collection keeps what you spotted, once downloaded and until watched: under Collections, on the Apple TV too.
 - 🖥️ **A web UI** for the history, the candidates and the settings, in light and dark.

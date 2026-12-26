@@ -1,5 +1,6 @@
 import { MediaType, RuleAction, Summary, Target } from "@spotarr/contract";
 import { retryIdentification } from "../../domain/identification/use-cases/retry-identification";
+import { addToRefract } from "../../domain/refract/use-cases/add-to-refract";
 import type { SettingsRepository } from "../../domain/settings/repository";
 import type { ShareRepository } from "../../domain/shares/repository";
 import type { Share } from "../../domain/shares/types";
@@ -82,6 +83,12 @@ export function shareRpcs(
         const type = mediaTypeOf(req.type);
         if (!type) throw new SpotarrError("invalid_input", "type is required");
         await addToSnug(req.shareId, { tmdbId: req.tmdbId, type }, { shares, settings });
+        return shareAnswer(req.shareId);
+      }
+      if (req.action === RuleAction.REFRACT_WATCHLIST) {
+        const type = mediaTypeOf(req.type);
+        if (!type) throw new SpotarrError("invalid_input", "type is required");
+        await addToRefract(req.shareId, { tmdbId: req.tmdbId, type }, { shares, settings });
         return shareAnswer(req.shareId);
       }
       if (req.action === RuleAction.SEERR_WATCHLIST) {

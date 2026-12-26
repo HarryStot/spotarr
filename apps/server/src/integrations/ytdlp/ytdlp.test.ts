@@ -69,3 +69,27 @@ test("an unknown site is told apart from a video yt-dlp cannot read", () => {
     isUnknownSiteError(failed("ERROR: [Instagram] x: Requested content is not available")),
   ).toBe(false);
 });
+
+test("the comments come with their likes, the post's author's told apart", () => {
+  const json = JSON.stringify({
+    uploader: "CameraCam • Recos Films",
+    uploader_id: "30176604457",
+    channel: "cameracamcam_",
+    formats: [{}],
+    comments: [
+      { text: "movie?", author: "someone", author_id: "1", like_count: 12 },
+      { text: "Due Date", author: "cameracamcam_", author_id: "30176604457", like_count: null },
+      { text: null, author: "x", author_id: "2" },
+    ],
+  });
+  expect(parsePostInfo(json).comments).toEqual([
+    { text: "movie?", likes: 12, byAuthor: false },
+    { text: "Due Date", likes: 0, byAuthor: true },
+  ]);
+});
+
+test("a carousel's comments are read once, from its first slide", () => {
+  const slide = { formats: [], thumbnail: "https://cdn/1.jpg", comments: [{ text: "Heat" }] };
+  const json = JSON.stringify({ _type: "playlist", entries: [slide, slide] });
+  expect(parsePostInfo(json).comments).toEqual([{ text: "Heat", likes: 0, byAuthor: false }]);
+});

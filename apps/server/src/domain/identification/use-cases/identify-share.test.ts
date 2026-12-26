@@ -521,3 +521,58 @@ test("TMDB failing on the title language leaves the title as it is", async () =>
   const { candidates } = await identifyInvitation();
   expect(candidates[0]).toMatchObject({ title: "L'Invitation" });
 });
+
+const textSent = (messages: ChatMessage[] | undefined): string => {
+  const content = messages?.[1]?.content;
+  if (typeof content === "string") return content;
+  const part = Array.isArray(content) ? content[0] : undefined;
+  return part?.type === "text" ? part.text : "";
+};
+
+test("a title only in the comments: the LLM reads them with the video", async () => {
+  duneOnTmdb();
+  const { llm, calls } = llmAnsweringInTurn(found);
+  const comments = [
+    { text: "movie?", likes: 2, byAuthor: false },
+    { text: "Dune part two", likes: 51, byAuthor: false },
+  ];
+  const result = await identifyShare(
+    "shr_test",
+    { url: reelUrl },
+    { tmdb, readLink: async () => ({ ...reel, comments }), llm, libraryState: available },
+  );
+  expect(result).toMatchObject({ status: "READY", extractors: ["video", "comments"] });
+  expect(calls).toHaveLength(1);
+  expect(textSent(calls[0])).toContain("- (51 likes) Dune part two\n- (2 likes) movie?");
+});
+
+test("the author naming the film in a comment is enough, like the caption", async () => {
+  duneOnTmdb();
+  const { llm } = llmAnsweringInTurn(found);
+  const comments = [{ text: "Movie: Dune part two", likes: 0, byAuthor: true }];
+  const result = await identifyShare(
+    "shr_test",
+    { url: reelUrl },
+    {
+      tmdb,
+      readLink: async () => ({ ...reel, comments, watch: notCalled }),
+      llm,
+      libraryState: available,
+    },
+  );
+  expect(result.extractors).toEqual(["caption", "comments"]);
+});
+
+test("a video that cannot be downloaded: its comments are used too", async () => {
+  duneOnTmdb();
+  const { llm, calls } = llmAnsweringInTurn(found);
+  const comments = [{ text: "Dune part two", likes: 5, byAuthor: false }];
+  const link: Link = { ...reel, caption: undefined, comments, watch: watchFails };
+  const result = await identifyShare(
+    "shr_test",
+    { url: reelUrl },
+    { tmdb, readLink: async () => link, llm, libraryState: available },
+  );
+  expect(result.status).toBe("READY");
+  expect(textSent(calls[0])).toContain("Dune part two");
+});

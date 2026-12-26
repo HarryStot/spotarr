@@ -135,6 +135,21 @@ export class ShareRepository {
     );
   }
 
+  // Every shared link, newest first.
+  async links(): Promise<{ id: string; url: string; status: IdentificationStatus }[]> {
+    const rows = await this.db
+      .selectFrom("shares")
+      .select(["id", "input_url", "status"])
+      .where("input_url", "is not", null)
+      .orderBy("id", "desc")
+      .execute();
+    return rows.map((row) => ({
+      id: row.id,
+      url: row.input_url ?? "",
+      status: row.status as IdentificationStatus,
+    }));
+  }
+
   // The ids of the Shares holding every word of `query`, in SQLite's full-text
   // index (the search migration says what it holds).
   async search(query: string): Promise<Set<string>> {

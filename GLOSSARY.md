@@ -25,7 +25,7 @@ One way of pulling Clues out of an Input: ID page (regex on the URL), caption (a
 _Avoid_: sources used, parser, scraper
 
 **Clues**:
-What the Extractors pulled out of the Input: caption, author, subtitles, frames, direct IDs.
+What the Extractors pulled out of the Input: caption, author, comments, subtitles, frames, direct IDs.
 _Avoid_: metadata, hints, features
 
 **Method**:
@@ -69,7 +69,7 @@ When auto add handles a Candidate without a click: a name, an on/off switch, an 
 _Avoid_: filter, automation, policy
 
 **Action**:
-What a Rule does with a Candidate. Each Action belongs to one connection: `SEERR_REQUEST` (an Addition through Seerr) or `SEERR_WATCHLIST`. Radarr and Sonarr have no watchlist: they will bring their own Actions.
+What a Rule does with a Candidate. Each Action belongs to one connection: `SEERR_REQUEST` (an Addition through Seerr), `SEERR_WATCHLIST`, `REFRACT_WATCHLIST` or `SNUG_WATCHLIST`. Radarr and Sonarr have no watchlist: they will bring their own Actions.
 _Avoid_: mode, outcome
 
 **Watchlist**:
