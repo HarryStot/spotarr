@@ -21,7 +21,7 @@ Where the Input comes from, as displayed: domain and kind (`instagram.com/reel`,
 _Avoid_: origin
 
 **Extractor**:
-One way of pulling Clues out of an Input: ID page (regex on the URL), video (yt-dlp + ffmpeg), web page, image, text. Several can succeed on the same Share.
+One way of pulling Clues out of an Input: ID page (regex on the URL), caption (a video's, when it names the works: the video is then not downloaded), video (yt-dlp + ffmpeg), web page, image, text. Several can succeed on the same Share.
 _Avoid_: sources used, parser, scraper
 
 **Clues**:

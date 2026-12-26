@@ -1705,6 +1705,8 @@ export type CreateShareRequest = Message<"spotarr.v1.CreateShareRequest"> & {
   url?: string | undefined;
 
   /**
+   * With a url: its caption, when known. Alone: what to identify.
+   *
    * @generated from field: optional string text = 2;
    */
   text?: string | undefined;

@@ -1,13 +1,20 @@
 import { Code, ConnectError } from "@connectrpc/connect";
 import { useMutation } from "@connectrpc/connect-query";
 import { SpotarrService } from "@spotarr/contract";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { Eye, EyeOff, KeyRound, LibraryBig, ScanSearch, Share } from "lucide-react";
 import { type ReactNode, type SubmitEvent, useState } from "react";
 import logo from "../assets/logo.svg";
 import { queryClient } from "../lib/api";
+import { safeNext } from "../lib/shared";
 
-export const Route = createFileRoute("/login")({ component: Login });
+export const Route = createFileRoute("/login")({
+  // The page to open once signed in.
+  validateSearch: (search: Record<string, unknown>): { next?: string } => ({
+    next: safeNext(search.next),
+  }),
+  component: Login,
+});
 
 // The first page anyone sees: what Spotarr does on one side, the sign-in on
 // the other. Asked once: the server checks the API token and keeps it in an
@@ -38,7 +45,7 @@ function Showcase() {
       </div>
       <ul className="hidden flex-col gap-4 sm:flex">
         <Point icon={<Share aria-hidden className="size-4" />}>
-          Share any link from your iPhone: a reel, a TikTok, an article, a film's page. Or paste it
+          Share any link from your phone: a reel, a TikTok, an article, a film's page. Or paste it
           here.
         </Point>
         <Point icon={<ScanSearch aria-hidden className="size-4" />}>
@@ -64,14 +71,15 @@ function Point({ icon, children }: { icon: ReactNode; children: ReactNode }) {
 }
 
 function SignInForm() {
-  const navigate = useNavigate();
+  const router = useRouter();
+  const { next } = Route.useSearch();
   const [token, setToken] = useState("");
   const [shown, setShown] = useState(false);
   const login = useMutation(SpotarrService.method.login, {
     // Forget the "not signed in" answers cached before, then go in.
-    onSuccess: async () => {
+    onSuccess: () => {
       queryClient.removeQueries();
-      await navigate({ to: "/" });
+      router.history.push(next ?? "/");
     },
   });
 

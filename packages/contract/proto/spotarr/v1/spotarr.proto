@@ -601,6 +601,7 @@ enum Summary {
 
 message CreateShareRequest {
   optional string url = 1;
+  // With a url: its caption, when known. Alone: what to identify.
   optional string text = 2;
   // 4 MB at most.
   optional bytes image = 3;

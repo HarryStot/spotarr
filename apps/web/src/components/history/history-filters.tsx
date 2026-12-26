@@ -106,7 +106,7 @@ export function HistoryFilters(props: Props) {
 
       <label className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-md border border-border bg-surface px-3 text-sm lg:w-64 lg:flex-none">
         <Search aria-hidden className="size-4 text-text-muted" />
-        <span className="sr-only">Search by title, genre, keyword or source</span>
+        <span className="sr-only">Search by title, caption, genre or author</span>
         <input
           type="search"
           placeholder="Search"

@@ -20,7 +20,8 @@ A reel, a TikTok, a YouTube video, an article, a film's page on Letterboxd, Allo
 
 ## ✨ What it does
 
-- 🎞️ **Watches and listens.** A video (Instagram, TikTok, YouTube…) is downloaded, then an LLM looks at a few frames and hears the sound. The title is often only said out loud.
+- 📝 **Reads the caption first.** When it names every film, the video is not even downloaded. A Retry always watches it.
+- 🎞️ **Watches and listens.** Otherwise a video (Instagram, TikTok, YouTube…) is downloaded, and an LLM looks at a few frames and hears the sound. The title is often only said out loud.
 - 📰 **Reads any page.** A page linking to IMDb or TMDB (Letterboxd, Wikipedia) names its work at once, without the LLM. Any other link (an article, AlloCiné, a photo post, a poster) is read by the LLM: the page's title, description, text and pictures.
 - 🎯 **Confirms on TMDB.** It keeps the titles that exist on TMDB, with a poster and a confidence. A video or an article naming three films gives three candidates.
 - 📚 **Knows your library.** Seerr tells what is already there.
@@ -91,7 +92,17 @@ New Shortcut, ⓘ → Show in Share Sheet, receiving URLs. Then these actions:
 
 </details>
 
-## 🤖 Ask an AI assistant
+## 🤖 Share from Android
+
+The web UI, once installed, is in Android's share sheet: nothing else to set up.
+
+1. Serve Spotarr over HTTPS: Android only installs a web app from a secure address. With [Tailscale](https://tailscale.com), `tailscale serve --bg 3000` on the machine running Spotarr is enough, at home and away.
+2. Open that address in Chrome, sign in, then ⋮ → Add to Home screen → Install.
+3. In any app, Share → Spotarr. The Share's page opens and follows the Identification.
+
+A newly installed app can take a minute to show up in the share sheet. A text without a link ("Interstellar (2014)") can be shared too.
+
+## 💬 Ask an AI assistant
 
 Spotarr answers MCP (Model Context Protocol) clients at `/mcp`, with three read-only tools: `list_shares`, the History, filterable by genre, keyword, text and Summary, each Candidate with its TMDB genres, keywords, rating, overview and whether it was added; `list_genres`, the genres the filter accepts; and `list_keywords`, the TMDB keywords it accepts ("based on novel or book"). An assistant like Claude can then pick "a comedy for tonight" among what you shared.
 
@@ -101,7 +112,7 @@ Give your MCP client the MCP URL from Spotarr's Settings → Access (`http://umb
 
 Another app can use Spotarr as its identification tool, with the API token (Settings → Access) in `Authorization: Bearer …`. Each call is a JSON `POST` to `/api/spotarr.v1.SpotarrService/<Name>`:
 
-- `CreateShare` with a `url` sends a link and answers at once; `GetShare` with its `id` says when the Identification ends, and what it found.
+- `CreateShare` with a `url` sends a link and answers at once (add its caption as `text` when you have it: it may be enough, and it is used when the link cannot be read); `GetShare` with its `id` says when the Identification ends, and what it found.
 - `ListCandidates` gives the whole history in one light answer: every title found, once each, with the Share it comes from, then the Shares that found nothing or are still identifying.
 - `RetryIdentification` and `DeleteShare` do what the Share's page does.
 

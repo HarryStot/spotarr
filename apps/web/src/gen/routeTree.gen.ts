@@ -14,6 +14,7 @@ import { Route as LoginRouteImport } from './../routes/login'
 import { Route as LogoutRouteImport } from './../routes/logout'
 import { Route as AppIndexRouteImport } from './../routes/_app/index'
 import { Route as AppSettingsRouteImport } from './../routes/_app/settings'
+import { Route as AppShareRouteImport } from './../routes/_app/share'
 import { Route as AppStatsRouteImport } from './../routes/_app/stats'
 import { Route as AppSharesShareIdRouteImport } from './../routes/_app/shares.$shareId'
 
@@ -41,6 +42,11 @@ const AppSettingsRoute = AppSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AppRoute,
 } as any)
+const AppShareRoute = AppShareRouteImport.update({
+  id: '/share',
+  path: '/share',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppStatsRoute = AppStatsRouteImport.update({
   id: '/stats',
   path: '/stats',
@@ -57,6 +63,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/logout': typeof LogoutRoute
   '/settings': typeof AppSettingsRoute
+  '/share': typeof AppShareRoute
   '/stats': typeof AppStatsRoute
   '/shares/$shareId': typeof AppSharesShareIdRoute
 }
@@ -64,6 +71,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/logout': typeof LogoutRoute
   '/settings': typeof AppSettingsRoute
+  '/share': typeof AppShareRoute
   '/stats': typeof AppStatsRoute
   '/': typeof AppIndexRoute
   '/shares/$shareId': typeof AppSharesShareIdRoute
@@ -74,6 +82,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/logout': typeof LogoutRoute
   '/_app/settings': typeof AppSettingsRoute
+  '/_app/share': typeof AppShareRoute
   '/_app/stats': typeof AppStatsRoute
   '/_app/': typeof AppIndexRoute
   '/_app/shares/$shareId': typeof AppSharesShareIdRoute
@@ -81,15 +90,29 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/login' | '/logout' | '/settings' | '/stats' | '/shares/$shareId'
+    | '/'
+    | '/login'
+    | '/logout'
+    | '/settings'
+    | '/share'
+    | '/stats'
+    | '/shares/$shareId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/login' | '/logout' | '/settings' | '/stats' | '/' | '/shares/$shareId'
+  to:
+    | '/login'
+    | '/logout'
+    | '/settings'
+    | '/share'
+    | '/stats'
+    | '/'
+    | '/shares/$shareId'
   id:
     | '__root__'
     | '/_app'
     | '/login'
     | '/logout'
     | '/_app/settings'
+    | '/_app/share'
     | '/_app/stats'
     | '/_app/'
     | '/_app/shares/$shareId'
@@ -138,6 +161,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/share': {
+      id: '/_app/share'
+      path: '/share'
+      fullPath: '/share'
+      preLoaderRoute: typeof AppShareRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/stats': {
       id: '/_app/stats'
       path: '/stats'
@@ -157,6 +187,7 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppSettingsRoute: typeof AppSettingsRoute
+  AppShareRoute: typeof AppShareRoute
   AppStatsRoute: typeof AppStatsRoute
   AppIndexRoute: typeof AppIndexRoute
   AppSharesShareIdRoute: typeof AppSharesShareIdRoute
@@ -164,6 +195,7 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppSettingsRoute: AppSettingsRoute,
+  AppShareRoute: AppShareRoute,
   AppStatsRoute: AppStatsRoute,
   AppIndexRoute: AppIndexRoute,
   AppSharesShareIdRoute: AppSharesShareIdRoute,

@@ -22,7 +22,7 @@ export const Route = createFileRoute("/_app")({
   // ?share=true opens the Share dialog over any page.
   validateSearch: (search: Record<string, unknown>): { share?: true } =>
     search.share === true || search.share === "true" ? { share: true } : {},
-  beforeLoad: async () => {
+  beforeLoad: async ({ location }) => {
     try {
       // Asked once, then kept: a signed-in browser is not checked again on every page.
       await queryClient.query({
@@ -31,8 +31,11 @@ export const Route = createFileRoute("/_app")({
         meta: { signInCheck: true },
       });
     } catch (error) {
-      if (ConnectError.from(error).code === Code.Unauthenticated) throw redirect({ to: "/login" });
-      throw error;
+      if (ConnectError.from(error).code !== Code.Unauthenticated) throw error;
+      // Back to the page asked for once signed in: a link shared from Android is
+      // in its address. The History is where the sign-in leads anyway.
+      const next = location.href === "/" ? undefined : location.href;
+      throw redirect({ to: "/login", search: { next } });
     }
   },
   component: AppLayout,
