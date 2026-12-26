@@ -11,6 +11,7 @@ import { authorsWords, commentsText } from "../comments";
 import { confirmOnTmdb } from "../confirm-on-tmdb";
 import { type DirectId, findDirectIds } from "../extractors/direct-ids";
 import type { Link } from "../extractors/link";
+import { readSharedPicture } from "../extractors/pictures";
 import {
   type Guess,
   guessFromCaption,
@@ -61,8 +62,12 @@ export async function identifyShare(
     }
   }
 
-  // 2. A text without a link: it is all there is to read.
-  const { url, text } = input;
+  // 2. A picture, or a text, without a link: it is all there is to read.
+  const { url, text, image } = input;
+  if (!url && image) {
+    const images = [await readSharedPicture(image)];
+    return askLlm(shareId, "image", { clues: { caption: text }, hint, images }, deps);
+  }
   if (!url && !text) return { status: "NO_MATCH", extractors: [], clues: {}, candidates: [] };
   const fromText = () =>
     askLlm(shareId, "text", { clues: { caption: text }, hint, images: [] }, deps);

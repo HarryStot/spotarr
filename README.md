@@ -23,6 +23,7 @@ A reel, a TikTok, a YouTube video, an article, a film's page on Letterboxd, Allo
 - 📝 **Reads the caption first.** When it names every film, the video is not even downloaded. A Retry always watches it.
 - 🎞️ **Watches and listens.** Otherwise a video (Instagram, TikTok, YouTube…) is downloaded, and an LLM looks at a few frames and hears the sound. The title is often only said out loud.
 - 💭 **Reads the comments.** Those that come with an Instagram post go to the LLM too: the title is often only there, under a "movie?". Not the answers folded under a comment, which Instagram keeps for signed-in people.
+- ⏳ **Waits when the LLM's limit is reached.** With a free key, the shares over the daily limit are identified on their own the next day, or at once with another model.
 - 📰 **Reads any page.** A page linking to IMDb or TMDB (Letterboxd, Wikipedia) names its work at once, without the LLM. Any other link (an article, AlloCiné, a photo post, a poster) is read by the LLM: the page's title, description, text and pictures.
 - 🎯 **Confirms on TMDB.** It keeps the titles that exist on TMDB, with a poster and a confidence. A video or an article naming three films gives three candidates.
 - 🔤 **English title first**, the French one second and both searchable; or any two languages (Settings → Identification).
@@ -103,7 +104,7 @@ The web UI, once installed, is in Android's share sheet: nothing else to set up.
 2. Open that address in Chrome, sign in, then ⋮ → Add to Home screen → Install.
 3. In any app, Share → Spotarr. The Share's page opens and follows the Identification.
 
-A newly installed app can take a minute to show up in the share sheet. A text without a link ("Interstellar (2014)") can be shared too.
+A newly installed app can take a minute to show up in the share sheet. A text without a link ("Interstellar (2014)") can be shared too, and so can a screenshot: of the comment naming the film, a story, a conversation or a list.
 
 ## 💬 Ask an AI assistant
 

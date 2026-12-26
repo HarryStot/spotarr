@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { serveWebApp } from "./api/web";
+import { receiveShare, serveWebApp } from "./api/web";
 import { createApp } from "./app";
 import { openDatabase } from "./db";
 import { RuleRepository } from "./domain/auto-add/repository";
@@ -55,7 +55,10 @@ const app = createApp({ apiToken: () => token, settings, shares, rules });
 // Added last, so it never catches an API route. In dev, Vite serves the
 // front itself and forwards /api here.
 const webDir = new URL("../../web/dist", import.meta.url).pathname;
-if (existsSync(webDir)) app.get("*", serveWebApp(webDir));
+if (existsSync(webDir)) {
+  app.post("/share", receiveShare);
+  app.get("*", serveWebApp(webDir));
+}
 
 Bun.serve({ port, fetch: app.fetch });
 log({ step: "start", port });

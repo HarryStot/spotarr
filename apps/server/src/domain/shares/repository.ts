@@ -109,7 +109,7 @@ export class ShareRepository {
       .where("share_id", "=", id)
       .orderBy("position")
       .execute();
-    return toShare(row, additions, frames);
+    return toShare(row, additions, frames, await this.pausedUntil());
   }
 
   // The whole history, newest first.
@@ -130,8 +130,9 @@ export class ShareRepository {
     // Grouped once: looking through every frame for each Share took 0.9 s at 5,000 Shares.
     const additionsOf = Map.groupBy(additions, (addition) => addition.share_id);
     const framesOf = Map.groupBy(frames, (frame) => frame.share_id);
+    const pausedUntil = await this.pausedUntil();
     return rows.map((row) =>
-      toShare(row, additionsOf.get(row.id) ?? [], framesOf.get(row.id) ?? []),
+      toShare(row, additionsOf.get(row.id) ?? [], framesOf.get(row.id) ?? [], pausedUntil),
     );
   }
 
@@ -174,17 +175,65 @@ export class ShareRepository {
     };
   }
 
-  // Moves the oldest QUEUED Share to PROCESSING and returns its id, in one statement.
+  // Moves the oldest QUEUED Share to PROCESSING and returns its id, in one
+  // statement. None while the LLM's limit is reached.
   async claimNext(): Promise<string | undefined> {
     const row = await this.db
       .updateTable("shares")
       .set({ status: "PROCESSING", updated_at: NOW })
       .where("id", "=", (eb) =>
-        eb.selectFrom("shares").select("id").where("status", "=", "QUEUED").orderBy("id").limit(1),
+        eb
+          .selectFrom("shares")
+          .select("id")
+          .where("status", "=", "QUEUED")
+          .where(({ not, exists, selectFrom }) =>
+            not(exists(selectFrom("llm_pause").select("id").where("until", ">", NOW))),
+          )
+          .orderBy("id")
+          .limit(1),
       )
       .returning("id")
       .executeTakeFirst();
     return row?.id;
+  }
+
+  // The LLM's limit is reached: this Share goes back in line as it was, and
+  // none is identified until `retryAt`. When that end is only a guess, each
+  // pause in a row is twice as long, up to 6 hours: every try downloads a video.
+  async pause(
+    id: string,
+    { retryAt, certain }: { retryAt: Date; certain: boolean },
+  ): Promise<void> {
+    await this.db.transaction().execute(async (trx) => {
+      await this.update(id, { status: "QUEUED" }, trx);
+      const last = await trx.selectFrom("llm_pause").selectAll().executeTakeFirst();
+      // Another worker met the same limit just before.
+      if (last && new Date(last.until) > new Date()) return;
+      const pauses = (last?.pauses ?? 0) + 1;
+      const atLeast = Date.now() + Math.min(2 ** (pauses - 1) * 60_000, 6 * 3_600_000);
+      const end = certain ? retryAt.getTime() : Math.max(retryAt.getTime(), atLeast);
+      const until = new Date(end).toISOString();
+      await trx
+        .insertInto("llm_pause")
+        .values({ id: 1, until, pauses })
+        .onConflict((oc) => oc.column("id").doUpdateSet({ until, pauses }))
+        .execute();
+    });
+  }
+
+  // The LLM answered, or the settings name another one: no more waiting.
+  async resume(): Promise<void> {
+    await this.db.deleteFrom("llm_pause").execute();
+  }
+
+  // Undefined when the LLM can be called.
+  private async pausedUntil(): Promise<string | undefined> {
+    const row = await this.db
+      .selectFrom("llm_pause")
+      .select("until")
+      .where("until", ">", NOW)
+      .executeTakeFirst();
+    return row?.until;
   }
 
   // Stores what the Identification found, and replaces the video's thumbnails,
@@ -520,7 +569,12 @@ type AdditionRow = {
 // SQLite stores enums as text and lists as JSON: this turns a row back into a Share.
 type FrameRow = { position: number; at_ms: number };
 
-function toShare(row: ShareRow, additionRows: AdditionRow[], frameRows: FrameRow[]): Share {
+function toShare(
+  row: ShareRow,
+  additionRows: AdditionRow[],
+  frameRows: FrameRow[],
+  pausedUntil: string | undefined,
+): Share {
   const status = row.status as IdentificationStatus;
   const candidates = CandidateSchema.array().parse(JSON.parse(row.candidates));
   const additions = additionRows.map(toAddition);
@@ -544,6 +598,7 @@ function toShare(row: ShareRow, additionRows: AdditionRow[], frameRows: FrameRow
       error: row.error ?? undefined,
       effort: (row.effort as Effort | null) ?? undefined,
       hint: row.hint ?? undefined,
+      waitingUntil: status === "QUEUED" ? pausedUntil : undefined,
     },
     candidates,
     additions,

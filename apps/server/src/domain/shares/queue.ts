@@ -1,3 +1,4 @@
+import { QuotaError } from "../../errors";
 import { log } from "../../log";
 import type { RuleRepository } from "../auto-add/repository";
 import { endIdentification } from "../identification/use-cases/end-identification";
@@ -19,7 +20,8 @@ export type Identify = (
 // identify it, start over; with nothing waiting, look again a second later.
 //
 // A Share's whole lifecycle happens here: claimed, identified, finished or
-// failed, then ended (auto add).
+// failed, then ended (auto add). When the LLM's limit is reached, everything
+// waits for its end (see ShareRepository.pause).
 export class ShareQueue {
   private readonly shares: ShareRepository;
   private readonly settings: SettingsRepository;
@@ -73,8 +75,15 @@ export class ShareQueue {
       const input = await this.shares.input(id);
       const result = await this.identify(id, input, await this.shares.retryRequest(id));
       await this.shares.finish(id, result, elapsed());
+      if (result.method === "LLM") await this.shares.resume();
       log({ shareId: id, step: "identification", durationMs: elapsed(), status: result.status });
     } catch (error) {
+      // The LLM's limit is no fault of this Share: it waits for its turn.
+      if (error instanceof QuotaError) {
+        log({ shareId: id, step: "quota", error: error.message, retryAt: error.retryAt });
+        await this.shares.pause(id, error);
+        return;
+      }
       const message = error instanceof Error ? error.message : String(error);
       log({ shareId: id, step: "identification", durationMs: elapsed(), error: message });
       await this.shares.fail(id, message, elapsed());

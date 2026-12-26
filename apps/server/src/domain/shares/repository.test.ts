@@ -330,3 +330,22 @@ test("finish keeps the effort the LLM got; requeue keeps what Retry asked", asyn
   await shares.requeue(id);
   expect(await shares.retryRequest(id)).toEqual({ again: true });
 });
+
+test("pauses whose end is a guess are longer each time; an answer starts over", async () => {
+  const db = await openDatabase(":memory:");
+  const shares = new ShareRepository(db);
+  const id = await shares.create({ text: "x" }, "text");
+  // A pause just met, in minutes; then its end comes.
+  const pauseFor = async () => {
+    await shares.pause(id, { retryAt: new Date(), certain: false });
+    const until = (await shares.get(id))?.identification.waitingUntil ?? "";
+    await db.updateTable("llm_pause").set({ until: "2020-01-01T00:00:00.000Z" }).execute();
+    return Math.round((new Date(until).getTime() - Date.now()) / 60_000);
+  };
+  expect([await pauseFor(), await pauseFor(), await pauseFor()]).toEqual([1, 2, 4]);
+  expect((await shares.get(id))?.identification.waitingUntil).toBeUndefined();
+  expect(await shares.claimNext()).toBe(id);
+
+  await shares.resume();
+  expect(await pauseFor()).toBe(1);
+});

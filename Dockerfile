@@ -1,5 +1,5 @@
 # yt-dlp follows Instagram's changes: keep it recent.
-ARG YT_DLP_VERSION=2026.08.19
+ARG YT_DLP_VERSION=2026.12.12
 
 # Build: install, build the web UI, then gather the server and its production
 # dependencies alone in /out. Runs on the build machine's own CPU: what it

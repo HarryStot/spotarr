@@ -38,6 +38,12 @@ export interface Frames {
   thumbnail: Uint8Array;
 }
 
+export interface LlmPause {
+  id: Generated<number>;
+  pauses: number;
+  until: string;
+}
+
 export interface Settings {
   data: Generated<string>;
   id: Generated<number>;
@@ -69,6 +75,7 @@ export interface DB {
   additions: Additions;
   auto_add_rules: AutoAddRules;
   frames: Frames;
+  llm_pause: LlmPause;
   settings: Settings;
   shares: Shares;
 }

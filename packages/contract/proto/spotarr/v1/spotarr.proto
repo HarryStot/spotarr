@@ -482,6 +482,8 @@ message Identification {
   optional string effort = 8;
   // The hint given with the Retry that started this Identification.
   optional string hint = 9;
+  // Queued while the LLM's limit is reached: when it goes on.
+  google.protobuf.Timestamp waiting_until = 10;
 }
 
 message Clues {

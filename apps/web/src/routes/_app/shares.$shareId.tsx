@@ -1,12 +1,13 @@
 import { type Share, Summary } from "@spotarr/contract";
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { Film, Sparkles } from "lucide-react";
 import { Candidates } from "../../components/share/candidate-card";
 import { Card } from "../../components/share/card";
 import { CluesCard } from "../../components/share/clues-card";
 import { ShareHeader } from "../../components/share/share-header";
 import { waitingText } from "../../lib/effort";
+import { waitingUntil } from "../../lib/waiting";
 import { shareQuery } from "../../queries/shares";
 
 export const Route = createFileRoute("/_app/shares/$shareId")({ component: SharePage });
@@ -48,6 +49,19 @@ function SharePage() {
 // Why there is nothing to add: the error when the Identification failed, so a
 // failure does not read like a reel with no film in it.
 function CandidatesCardBody({ share }: { share: Share }) {
+  const until = waitingUntil(share);
+  if (until) {
+    return (
+      <p className="text-text-muted">
+        The LLM's limit is reached. This share is identified on its own from {until}, or at once if
+        you choose another model in{" "}
+        <Link to="/settings" search={{ section: "identification" }} className="underline">
+          Settings
+        </Link>
+        .
+      </p>
+    );
+  }
   if (share.summary === Summary.IN_PROGRESS) {
     return (
       <p className="text-text-muted">

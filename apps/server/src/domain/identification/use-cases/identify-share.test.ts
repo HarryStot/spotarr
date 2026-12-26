@@ -576,3 +576,34 @@ test("a video that cannot be downloaded: its comments are used too", async () =>
   expect(result.status).toBe("READY");
   expect(textSent(calls[0])).toContain("Dune part two");
 });
+
+test("a screenshot is read by the LLM, as a JPEG", async () => {
+  duneOnTmdb();
+  const { llm, calls } = llmAnsweringInTurn(found);
+  // The smallest PNG.
+  const image = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+    "base64",
+  );
+  const result = await identifyShare(
+    "shr_test",
+    { image },
+    { tmdb, readLink: notCalled, llm, libraryState: available },
+  );
+  expect(result).toMatchObject({ status: "READY", extractors: ["image"] });
+  const content = calls[0]?.[1]?.content;
+  const picture = Array.isArray(content) ? content[1] : undefined;
+  expect(picture?.type === "image_url" && picture.image_url.url).toStartWith(
+    "data:image/jpeg;base64,/9j/",
+  );
+});
+
+test("a file that is no picture says so", async () => {
+  await expect(
+    identifyShare(
+      "shr_test",
+      { image: new Uint8Array([1, 2, 3]) },
+      { tmdb, readLink: notCalled, llm: notCalled, libraryState: available },
+    ),
+  ).rejects.toThrow("the picture could not be read");
+});

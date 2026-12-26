@@ -34,6 +34,8 @@ const INSTRUCTIONS = `You identify films and TV shows from what someone shared: 
 For a video, you get the caption, the author, frames taken across the video, and usually its sound. The person speaking often says the title out loud: listen for it. On-screen text, posters and actors' faces are good clues too.
 For a web page, you get its title and description as the caption, its site as the author, its text and its pictures (posters, stills, the share picture). Name the works the page is about, not every work it mentions in passing.
 
+For a picture alone, often a phone's screenshot of a post, its comments, a conversation or a list: read its text. When someone asks which film it is and another answers, the answer names the work. Ignore the phone's interface, the usernames and the ads.
+
 Rules:
 - One candidate per work when the share presents several (a "5 films to watch" video gives 5 candidates).
 - When a single work is uncertain, give up to 3 guesses, the most likely first.

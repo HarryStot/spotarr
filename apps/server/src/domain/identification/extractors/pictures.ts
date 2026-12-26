@@ -67,3 +67,17 @@ export async function downloadPicture(imageUrl: string): Promise<Uint8Array | un
     await rm(dir, { recursive: true, force: true });
   }
 }
+
+// A picture the person shared, often a phone's screenshot, as a 768 px JPEG for the LLM.
+export async function readSharedPicture(picture: Uint8Array): Promise<Uint8Array> {
+  const dir = await mkdtemp(join(tmpdir(), "spotarr-"));
+  try {
+    const file = join(dir, "picture");
+    await Bun.write(file, picture);
+    return await resizePicture(file);
+  } catch (error) {
+    throw new SpotarrError("invalid_input", `the picture could not be read: ${String(error)}`);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}

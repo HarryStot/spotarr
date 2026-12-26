@@ -2,6 +2,7 @@ import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { type Candidate, MediaType, Method, type Share, Summary, Target } from "@spotarr/contract";
 import { Link } from "@tanstack/react-router";
 import { seconds, shareDate } from "../../lib/format";
+import { waitingUntil } from "../../lib/waiting";
 import { Poster } from "../poster";
 import { SourceIcon } from "../source-icon";
 import { StatusBadge } from "../status-badge";
@@ -74,10 +75,15 @@ function ShareCard({ share }: { share: Share }) {
   );
 }
 
+function progressText(share: Share): string {
+  const until = waitingUntil(share);
+  return until ? `Waiting for the LLM's limit, until ${until}` : "Identifying…";
+}
+
 function CardTitle({ share }: { share: Share }) {
   const [first, ...others] = share.candidates;
   if (share.summary === Summary.IN_PROGRESS) {
-    return <span className="text-text-muted">Identifying…</span>;
+    return <span className="text-text-muted">{progressText(share)}</span>;
   }
   if (!first) return <span className="text-text-muted">No candidates</span>;
   if (others.length > 0) {
@@ -126,7 +132,7 @@ function Result({ share }: { share: Share }) {
           aria-hidden
           className="h-21 w-14 shrink-0 rounded-md border border-dashed border-border"
         />
-        <span className="text-text-muted">Identifying…</span>
+        <span className="text-text-muted">{progressText(share)}</span>
       </div>
     );
   }

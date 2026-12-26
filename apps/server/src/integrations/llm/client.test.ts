@@ -1,5 +1,6 @@
 import { afterEach, expect, mock, test } from "bun:test";
 import { z } from "zod";
+import { QuotaError } from "../../errors";
 import { fakeFetch } from "../../testing/fake-fetch";
 import { chat, type LlmConfig, ping } from "./client";
 
@@ -80,4 +81,30 @@ test("an error status is unavailable, with the status", async () => {
     code: "unavailable",
     message: expect.stringContaining("401"),
   });
+});
+
+test("a limit reached says when to call again, and is not called twice", async () => {
+  const fetch = fakeFetch({});
+  // Gemini's compatible API answers errors in a list.
+  const answer = [
+    {
+      error: {
+        code: 429,
+        message: "You exceeded your current quota",
+        details: [
+          { violations: [{ quotaId: "GenerateRequestsPerDayPerProjectPerModel-FreeTier" }] },
+          { retryDelay: "34s" },
+        ],
+      },
+    },
+  ];
+  fetch.mockImplementation((async () =>
+    Response.json(answer, { status: 429 })) as unknown as typeof globalThis.fetch);
+
+  const error = await chat(config, [], Answer).catch((e) => e);
+
+  expect(error).toBeInstanceOf(QuotaError);
+  expect(error.certain).toBe(true);
+  expect(error.message).toContain("You exceeded your current quota");
+  expect(fetch).toHaveBeenCalledTimes(1);
 });

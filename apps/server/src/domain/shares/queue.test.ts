@@ -1,5 +1,6 @@
 import { afterEach, expect, mock, spyOn, test } from "bun:test";
 import { openDatabase } from "../../db";
+import { QuotaError } from "../../errors";
 import { RuleRepository } from "../auto-add/repository";
 import { SettingsRepository } from "../settings/repository";
 import { type Identify, ShareQueue } from "./queue";
@@ -115,4 +116,33 @@ test("what Retry asked for reaches that Identification only", async () => {
     { effort: "high", hint: "the Korean show", again: true },
     { again: true },
   ]);
+});
+
+test("the LLM's limit makes every Share wait, then they are identified", async () => {
+  const retryAt = new Date(Date.now() + 3_600_000);
+  let calls = 0;
+  const { shares, settings, queue } = await setUp(async () => {
+    calls++;
+    if (calls === 1) throw new QuotaError("20 a day", retryAt, true);
+    return { ...noMatch, method: "LLM" };
+  });
+  await settings.update({ extraction: { concurrency: 1 } });
+  const first = await shares.create({ text: "a" }, "text");
+  const second = await shares.create({ text: "b" }, "text");
+  await queue.start();
+  await until(async () => (await shares.get(first))?.identification.waitingUntil !== undefined);
+  expect(await shares.claimNext()).toBeUndefined();
+
+  // Neither failed nor tried again; the other one was not tried at all.
+  for (const id of [first, second]) {
+    expect((await shares.get(id))?.identification).toMatchObject({
+      status: "QUEUED",
+      waitingUntil: retryAt.toISOString(),
+    });
+  }
+  expect(calls).toBe(1);
+
+  await shares.resume();
+  await until(async () => (await shares.get(second))?.identification.status === "NO_MATCH");
+  expect((await shares.get(first))?.identification.status).toBe("NO_MATCH");
 });

@@ -1,7 +1,8 @@
 import OpenAI from "openai";
 import { zodResponseFormat } from "openai/helpers/zod";
 import { z } from "zod";
-import { SpotarrError } from "../../errors";
+import { QuotaError, SpotarrError } from "../../errors";
+import { quotaEnd } from "./quota";
 
 // How long a thinking model thinks before answering: slower and dearer as it goes up.
 export const EFFORTS = ["low", "medium", "high"] as const;
@@ -85,6 +86,24 @@ function newClient(config: LlmConfig): OpenAI {
     apiKey: config.apiKey,
     timeout: TIMEOUT_SECONDS[config.effort] * 1000,
     maxRetries,
+    fetch: fetchReadably,
+  });
+}
+
+// Gemini's OpenAI-compatible API may put its errors in a list, which the SDK
+// reads as "no body": the limit reached would be lost. And a 429 is not worth
+// the SDK's own retry, half a second later: the queue waits instead.
+async function fetchReadably(input: string | URL | Request, init?: RequestInit): Promise<Response> {
+  const res = await fetch(input, init);
+  if (res.ok) return res;
+  const body = await res.json().catch(() => undefined);
+  const headers = new Headers(res.headers);
+  headers.delete("content-encoding");
+  headers.delete("content-length");
+  if (res.status === 429) headers.set("x-should-retry", "false");
+  return Response.json((Array.isArray(body) ? body[0] : body) ?? {}, {
+    status: res.status,
+    headers,
   });
 }
 
@@ -94,6 +113,10 @@ function llmError(error: unknown, effort: Effort): SpotarrError {
       "timeout",
       `the LLM took more than ${TIMEOUT_SECONDS[effort]} s at ${effort} effort`,
     );
+  }
+  if (error instanceof OpenAI.RateLimitError) {
+    const { retryAt, certain } = quotaEnd(error.error, error.headers);
+    return new QuotaError(`the LLM's limit is reached: ${error.message}`, retryAt, certain);
   }
   if (error instanceof OpenAI.APIError && error.status) {
     return new SpotarrError("unavailable", `the LLM answered ${error.status}: ${error.message}`);

@@ -7,6 +7,7 @@ const EXTRACTORS: Record<string, string> = {
   video: "Video",
   caption: "Caption, without the video",
   text: "Text",
+  image: "Picture",
   comments: "Comments",
   pictures: "Pictures",
   // Shares identified before 0.17, when only Instagram photo posts were read.
@@ -32,7 +33,9 @@ export function CluesCard({ share }: { share: Share }) {
   if (share.summary === Summary.IN_PROGRESS) {
     return (
       <Card icon={<ScanSearch aria-hidden className="size-4" />} title="Clues">
-        <p className="text-text-muted">Reading the link…</p>
+        <p className="text-text-muted">
+          {idf?.waitingUntil ? "Not read yet." : "Reading the link…"}
+        </p>
       </Card>
     );
   }

@@ -76,6 +76,7 @@ test("a file database runs in WAL mode and migrates only once", async () => {
       "2026-10-18T1500-drop-webhooks",
       "2026-12-26T1100-search",
       "2026-12-26T1200-again",
+      "2026-12-26T1500-llm-pause",
     ]);
     await db.destroy();
   } finally {

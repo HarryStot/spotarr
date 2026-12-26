@@ -27,6 +27,9 @@ export function shareMessage(share: Share) {
       ...share.identification,
       status: IdentificationStatus[share.identification.status],
       method: Method[share.identification.method ?? "UNSPECIFIED"],
+      waitingUntil: share.identification.waitingUntil
+        ? timestampFromDate(new Date(share.identification.waitingUntil))
+        : undefined,
     },
     candidates: share.candidates.map((candidate) => candidateMessage(candidate, share.additions)),
     additions: share.additions.map((addition) => ({

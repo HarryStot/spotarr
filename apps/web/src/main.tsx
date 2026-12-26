@@ -10,6 +10,14 @@ import { routeTree } from "./gen/routeTree.gen";
 import { queryClient, transport } from "./lib/api";
 import "./styles.css";
 
+// Receives what Android's share sheet sends, see public/sw.js. Not in dev,
+// where Vite serves the pages.
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  navigator.serviceWorker.register("/sw.js").catch(() => {
+    // Over plain http there is none: Spotarr is not installable either.
+  });
+}
+
 const router = createRouter({ routeTree });
 
 // Lets TanStack Router type every link and route parameter of the app.

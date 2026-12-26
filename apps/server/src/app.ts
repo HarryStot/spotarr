@@ -37,7 +37,7 @@ export function createApp({ apiToken, settings, shares, rules }: AppDeps): Hono 
     router.service(SpotarrService, {
       ...authRpcs(apiToken),
       ...statusRpcs(settings, shares),
-      ...settingsRpcs(settings),
+      ...settingsRpcs(settings, shares),
       ...shareRpcs(shares, settings),
       ...ruleRpcs(rules, shares),
       ...streamingRpcs(settings),

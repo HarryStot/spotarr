@@ -18,3 +18,17 @@ export class SpotarrError extends Error {
     this.name = "SpotarrError";
   }
 }
+
+// The LLM's provider wants no more calls for now: too many this minute, or today.
+export class QuotaError extends SpotarrError {
+  constructor(
+    message: string,
+    // When calls are accepted again. `certain` for a daily limit, whose end is
+    // known; otherwise what the provider suggests, or a guess.
+    readonly retryAt: Date,
+    readonly certain: boolean,
+  ) {
+    super("unavailable", message);
+    this.name = "QuotaError";
+  }
+}

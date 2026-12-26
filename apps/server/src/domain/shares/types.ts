@@ -94,6 +94,8 @@ export type Share = {
     effort?: Effort;
     // The hint given with the Retry that started this Identification.
     hint?: string;
+    // Queued while the LLM's limit is reached: when it goes on, an ISO date.
+    waitingUntil?: string;
   };
   candidates: Candidate[];
   additions: Addition[];

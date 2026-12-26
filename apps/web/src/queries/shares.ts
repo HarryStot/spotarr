@@ -2,6 +2,7 @@ import { createInfiniteQueryOptions, createQueryOptions } from "@connectrpc/conn
 import { type MediaType, SpotarrService, Summary } from "@spotarr/contract";
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { transport } from "../lib/api";
+import { refreshEvery } from "../lib/waiting";
 
 const HISTORY_PAGE_SIZE = 20;
 
@@ -33,10 +34,10 @@ export function historyQuery({ summary, genres, keywords, query }: HistoryFilter
     ...listShares,
     refetchInterval: (q) => {
       const pages = q.state.data?.pages ?? [];
-      const inProgress = pages.some((page) =>
-        page.shares.some((s) => s.summary === Summary.IN_PROGRESS),
-      );
-      return inProgress ? 2000 : false;
+      const inProgress = pages
+        .flatMap((page) => page.shares)
+        .filter((s) => s.summary === Summary.IN_PROGRESS);
+      return inProgress.length > 0 ? Math.min(...inProgress.map(refreshEvery)) : false;
     },
   });
 }
@@ -45,7 +46,10 @@ export function historyQuery({ summary, genres, keywords, query }: HistoryFilter
 export function shareQuery(id: string) {
   return queryOptions({
     ...createQueryOptions(SpotarrService.method.getShare, { id }, { transport }),
-    refetchInterval: (q) => (q.state.data?.share?.summary === Summary.IN_PROGRESS ? 2000 : false),
+    refetchInterval: (q) => {
+      const share = q.state.data?.share;
+      return share?.summary === Summary.IN_PROGRESS ? refreshEvery(share) : false;
+    },
   });
 }
 
