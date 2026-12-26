@@ -110,6 +110,7 @@ function shareForMcp(share: Share) {
       tmdbId: candidate.tmdbId,
       type: candidate.type,
       title: candidate.title,
+      localTitle: candidate.localTitle,
       originalTitle: candidate.originalTitle,
       year: candidate.year,
       genres: candidate.genres,

@@ -481,11 +481,12 @@ function useAdd(share: Share, candidate: Candidate, action: RuleAction) {
   };
 }
 
-// "2001 · Movie · Animation, Fantastique", the original title first when it differs.
+// "2001 · Movie · Animation, Fantastique", after the other titles when they differ:
+// the one in the settings' language, then the original one.
 function whatItIs(candidate: Candidate): string {
   const parts: string[] = [];
-  if (candidate.originalTitle && candidate.originalTitle !== candidate.title) {
-    parts.push(candidate.originalTitle);
+  for (const title of [candidate.localTitle, candidate.originalTitle]) {
+    if (title && title !== candidate.title && !parts.includes(title)) parts.push(title);
   }
   if (candidate.year) parts.push(String(candidate.year));
   parts.push(typeName(candidate));

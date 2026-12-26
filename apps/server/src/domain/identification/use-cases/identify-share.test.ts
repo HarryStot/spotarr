@@ -464,3 +464,60 @@ test("a caption sent with a link that cannot be read is used, else the link's er
   expect(await identify(llmAnsweringInTurn(found).llm)).toMatchObject({ extractors: ["text"] });
   await expect(identify(llmAnsweringInTurn(nothing).llm)).rejects.toThrow("login required");
 });
+
+// The same movie's details in each language, as TMDB answers them.
+function invitationIn(
+  titles: Record<string, string>,
+  original = { title: "The Invite", language: "en" },
+) {
+  return (url: URL) =>
+    getMovieDetailsResponseMock({
+      id: 950028,
+      title: titles[url.searchParams.get("language") ?? ""] ?? original.title,
+      original_title: original.title,
+      original_language: original.language,
+    });
+}
+const identifyInvitation = () =>
+  identifyShare(
+    "shr_test",
+    { url: "https://www.themoviedb.org/movie/950028" },
+    {
+      tmdb: new Tmdb({ token: "tok", language: "fr-FR", titleLanguage: "en-US" }),
+      readLink: notCalled,
+      llm: notCalled,
+      libraryState: available,
+    },
+  );
+
+test("the title language's title goes first, the other one is kept", async () => {
+  fakeFetch({
+    "/3/movie/950028": invitationIn({ "fr-FR": "L'Invitation", "en-US": "The Invite" }),
+  });
+  const { candidates } = await identifyInvitation();
+  expect(candidates).toMatchObject([{ title: "The Invite", localTitle: "L'Invitation" }]);
+});
+
+test("the same title in both languages is kept once", async () => {
+  fakeFetch({ "/3/movie/950028": invitationIn({ "fr-FR": "Kraken", "en-US": "Kraken" }) });
+  const { candidates } = await identifyInvitation();
+  expect(candidates[0]).toMatchObject({ title: "Kraken" });
+  expect(candidates[0]?.localTitle).toBeUndefined();
+});
+
+test("without a title in the title language, the other one stays first", async () => {
+  const korean = { title: "부산행", language: "ko" };
+  fakeFetch({ "/3/movie/950028": invitationIn({ "fr-FR": "Dernier train pour Busan" }, korean) });
+  const { candidates } = await identifyInvitation();
+  expect(candidates[0]).toMatchObject({ title: "Dernier train pour Busan" });
+  expect(candidates[0]?.localTitle).toBeUndefined();
+});
+
+test("TMDB failing on the title language leaves the title as it is", async () => {
+  const french = invitationIn({ "fr-FR": "L'Invitation" });
+  fakeFetch({
+    "/3/movie/950028": (url) => (url.searchParams.get("language") === "en-US" ? 503 : french(url)),
+  });
+  const { candidates } = await identifyInvitation();
+  expect(candidates[0]).toMatchObject({ title: "L'Invitation" });
+});

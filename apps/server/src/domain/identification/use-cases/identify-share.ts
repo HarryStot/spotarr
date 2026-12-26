@@ -215,13 +215,14 @@ function confirm(shareId: string, guesses: Guess[], tmdb: Tmdb): Promise<Candida
   );
 }
 
-// The Candidates with their keywords and their Library state.
+// The Candidates with their title in the title language first, their keywords
+// and their Library state.
 async function complete(
   shareId: string,
   candidates: Candidate[],
-  { tmdb, libraryState }: IdentifyDeps,
+  { tmdb, libraryState }: Pick<IdentifyDeps, "tmdb" | "libraryState">,
 ): Promise<Candidate[]> {
-  const tagged = await addKeywords(shareId, candidates, tmdb);
+  const tagged = await addKeywords(shareId, await addFirstTitles(candidates, tmdb), tmdb);
   return checkLibrary(shareId, tagged, libraryState);
 }
 
@@ -278,8 +279,19 @@ async function identifyByIds(
     () => lookUpAll(ids, tmdb),
     (titles) => ({ candidates: titles.length }),
   );
-  const tagged = await addKeywords(shareId, found, tmdb);
-  return checkLibrary(shareId, tagged, libraryState);
+  return complete(shareId, found, { tmdb, libraryState });
+}
+
+// The title in the settings' title language goes first, the other one is kept.
+// A failure leaves the title as it is.
+async function addFirstTitles(candidates: Candidate[], tmdb: Tmdb): Promise<Candidate[]> {
+  const titled: Candidate[] = [];
+  for (const candidate of candidates) {
+    const first = await tmdb.firstTitle(candidate.type, candidate.tmdbId).catch(() => undefined);
+    if (!first || first === candidate.title) titled.push(candidate);
+    else titled.push({ ...candidate, title: first, localTitle: candidate.title });
+  }
+  return titled;
 }
 
 // TMDB's keywords of each Candidate, one call each: searches do not carry them.

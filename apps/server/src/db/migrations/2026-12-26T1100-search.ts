@@ -49,6 +49,7 @@ function contentOf(row: "shares" | "old" | "new") {
     json_extract(${column("clues")}, '$.author'),
     (SELECT group_concat(concat_ws(char(10),
         json_extract(value, '$.title'),
+        json_extract(value, '$.localTitle'),
         json_extract(value, '$.originalTitle'),
         json_extract(value, '$.year'),
         (SELECT group_concat(value, char(10)) FROM json_each(candidate.value, '$.genres')),

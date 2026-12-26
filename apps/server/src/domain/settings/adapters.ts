@@ -9,7 +9,11 @@ import type { Settings } from "./schema";
 // integrations get plain config, never the Settings.
 
 export function tmdbFrom({ identification }: Settings): Tmdb {
-  return new Tmdb({ token: identification.tmdbToken, language: identification.language });
+  return new Tmdb({
+    token: identification.tmdbToken,
+    language: identification.language,
+    titleLanguage: identification.titleLanguage,
+  });
 }
 
 export function seerrFrom({ seerr }: Settings): Seerr {

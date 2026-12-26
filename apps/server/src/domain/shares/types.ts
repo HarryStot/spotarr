@@ -7,6 +7,9 @@ export const CandidateSchema = z.object({
   tmdbId: z.int(),
   type: z.enum(["MOVIE", "TV"]),
   title: z.string(),
+  // The title in the settings' language, when `title` is in the settings' title
+  // language and they differ: "L'Invitation" for "The Invite".
+  localTitle: z.string().optional(),
   originalTitle: z.string().optional(),
   year: z.int().optional(),
   // "2026-12-18". Absent when TMDB has no date yet, and on Shares identified

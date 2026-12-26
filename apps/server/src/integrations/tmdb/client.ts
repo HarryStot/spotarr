@@ -72,7 +72,8 @@ type CountryOffers = {
 const POSTERS = "https://image.tmdb.org/t/p/w500";
 const LOGOS = "https://image.tmdb.org/t/p/w92";
 
-export type TmdbConfig = { token: string; language: string };
+// `titleLanguage` is the language of the title shown first, when another one is wanted.
+export type TmdbConfig = { token: string; language: string; titleLanguage?: string };
 
 // Calls TMDB through the client generated from its OpenAPI spec (gen/).
 export class Tmdb {
@@ -112,6 +113,21 @@ export class Tmdb {
     if (isMissing(res.status)) return undefined;
     checkStatus(res.status);
     return showTitle(res.data, undefined);
+  }
+
+  // The title to show first, in the title language: "The Invite" when `language`
+  // gives "L'Invitation". None when no other language is wanted, or when TMDB
+  // has no title in it: it then answers the original one, "기생충".
+  async firstTitle(type: TmdbTitle["type"], id: number): Promise<string | undefined> {
+    const { titleLanguage, language } = this.config;
+    if (!titleLanguage || titleLanguage === language) return undefined;
+    const inTitleLanguage = new Tmdb({ token: this.config.token, language: titleLanguage });
+    const found =
+      type === "MOVIE" ? await inTitleLanguage.movie(id) : await inTitleLanguage.show(id);
+    if (!found) return undefined;
+    const isOriginal = found.title === found.originalTitle;
+    if (isOriginal && found.originalLanguage !== titleLanguage.slice(0, 2)) return undefined;
+    return found.title;
   }
 
   // The movies TMDB finds for a title, the year narrowing the search when given.

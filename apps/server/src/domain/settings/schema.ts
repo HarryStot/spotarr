@@ -33,6 +33,14 @@ export const SettingsSchema = z.object({
         .string()
         .regex(/^[a-z]{2}-[A-Z]{2}$/, "expected a language tag like fr-FR")
         .default("fr-FR"),
+      // The title shown first; the one in `language` is then the second. Empty:
+      // only that one.
+      titleLanguage: z
+        .union([
+          z.literal(""),
+          z.string().regex(/^[a-z]{2}-[A-Z]{2}$/, "expected a language tag like en-US"),
+        ])
+        .default("en-US"),
     })
     .prefault({}),
   seerr: z

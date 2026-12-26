@@ -261,7 +261,7 @@ message IdentificationSettings {
   optional bool force_json = 5 [deprecated = true];
   // TMDB read access token.
   optional string tmdb_token = 6;
-  // Language of TMDB titles and overviews, e.g. "fr-FR".
+  // Language of TMDB titles, genres and overviews, e.g. "fr-FR".
   optional string language = 7;
   // The LLM model; it must read images and hear audio, since it gets the
   // video's frames and sound (Gemini does).
@@ -269,6 +269,9 @@ message IdentificationSettings {
   // How long the LLM thinks before answering: "low", "medium" or "high".
   // Higher is slower and dearer, and may find what a quick look misses.
   optional string effort = 9;
+  // Language of the title shown first, e.g. "en-US"; the one in `language` is
+  // then the second. Empty: only the title in `language`.
+  optional string title_language = 10;
 }
 
 message SeerrSettings {
@@ -513,6 +516,9 @@ message Candidate {
   // Empty when unknown, as on a Share identified before keywords were kept,
   // until Spotarr fills them at its next start.
   repeated string keywords = 17;
+  // The title in the settings' `language`, when `title` is in the settings'
+  // `title_language` and they differ: "L'Invitation" for "The Invite".
+  optional string local_title = 18;
 }
 
 message Addition {

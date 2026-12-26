@@ -15,7 +15,8 @@ const amelie: Candidate = {
 const busan: Candidate = {
   tmdbId: 396535,
   type: "MOVIE",
-  title: "Dernier train pour Busan",
+  title: "Train to Busan",
+  localTitle: "Dernier train pour Busan",
   originalTitle: "부산행",
   year: 2016,
   libraryState: "ABSENT",
@@ -58,6 +59,8 @@ async function history() {
 test("finds a title, an original title, a year, a genre and a keyword", async () => {
   const { search } = await history();
   expect(await search("poulain")).toEqual(["amelie"]);
+  expect(await search("train to busan")).toEqual(["busan"]);
+  expect(await search("dernier train")).toEqual(["busan"]);
   expect(await search("부산행")).toEqual(["busan"]);
   expect(await search("2016")).toEqual(["busan"]);
   expect(await search("comédie")).toEqual(["amelie"]);
@@ -97,7 +100,7 @@ test("no query shows everything; one without a letter finds nothing", async () =
 
 test("the index follows a Retry, new Candidates and a deletion", async () => {
   const { shares, first, second, search } = await history();
-  await shares.setCandidates(second, [{ ...busan, title: "Peninsula" }]);
+  await shares.setCandidates(second, [{ ...busan, title: "Peninsula", localTitle: undefined }]);
   expect(await search("peninsula")).toEqual(["busan"]);
   expect(await search("dernier")).toEqual([]);
 

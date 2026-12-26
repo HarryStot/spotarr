@@ -24,6 +24,7 @@ A reel, a TikTok, a YouTube video, an article, a film's page on Letterboxd, Allo
 - 🎞️ **Watches and listens.** Otherwise a video (Instagram, TikTok, YouTube…) is downloaded, and an LLM looks at a few frames and hears the sound. The title is often only said out loud.
 - 📰 **Reads any page.** A page linking to IMDb or TMDB (Letterboxd, Wikipedia) names its work at once, without the LLM. Any other link (an article, AlloCiné, a photo post, a poster) is read by the LLM: the page's title, description, text and pictures.
 - 🎯 **Confirms on TMDB.** It keeps the titles that exist on TMDB, with a poster and a confidence. A video or an article naming three films gives three candidates.
+- 🔤 **English title first**, the French one second and both searchable; or any two languages (Settings → Identification).
 - 📚 **Knows your library.** Seerr tells what is already there.
 - ➕ **Adds in one click**, or on its own: auto add requests a candidate on its own when one of your rules holds (movies or TV shows, a single candidate, confidence, TMDB rating), with a preview of what each rule would have added. A TV show gets season 1 only.
 - 📺 **Says where to watch it already**: pick your country and the streaming platforms you subscribe to (Settings → Streaming), and a candidate streaming on one of them links to it, next to a link to your library (Jellyfin, Plex) when the title is there. No need to add what you can already watch.

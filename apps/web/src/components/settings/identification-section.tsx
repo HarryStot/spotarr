@@ -32,10 +32,17 @@ export function IdentificationSection({ form }: { form: Form }) {
       <SecretField form={form} name="identification.tmdbToken" label="Read access token" />
       <TextField
         form={form}
+        name="identification.titleLanguage"
+        label="Title shown first"
+        placeholder="en-US"
+        hint="Like en-US. Empty: only the title in the language below."
+      />
+      <TextField
+        form={form}
         name="identification.language"
-        label="Title language"
+        label="Language"
         placeholder="fr-FR"
-        hint="For titles and overviews, like fr-FR."
+        hint="For the second title, genres and overviews, like fr-FR."
       />
     </Section>
   );
