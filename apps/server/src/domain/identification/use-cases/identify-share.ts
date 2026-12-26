@@ -1,10 +1,23 @@
 import type { Tmdb } from "../../../integrations/tmdb/client";
 import { step } from "../../../log";
-import type { Candidate, Clues, IdentificationResult, ShareInput } from "../../shares/types";
+import type {
+  Candidate,
+  Clues,
+  IdentificationResult,
+  RetryRequest,
+  ShareInput,
+} from "../../shares/types";
 import { confirmOnTmdb } from "../confirm-on-tmdb";
 import { type DirectId, findDirectIds } from "../extractors/direct-ids";
 import type { Link } from "../extractors/link";
-import { guessTitles, type Llm } from "../guess-titles";
+import {
+  type Guess,
+  guessFromCaption,
+  guessTitles,
+  type Llm,
+  type LlmInput,
+} from "../guess-titles";
+import { namesAWork } from "../names-a-work";
 
 // TMDB stays a class: its tests replay recorded answers. The rest are plain
 // functions, so a test hands in what the link, the LLM or the library answer.
@@ -15,16 +28,22 @@ export type IdentifyDeps = {
   libraryState: (type: Candidate["type"], tmdbId: number) => Promise<Candidate["libraryState"]>;
 };
 
+// How sure the LLM must be of every title of a caption to skip the video.
+const SURE = 0.8;
+
 // An IMDb/TMDB link is enough. Otherwise the shared link is read (a video, a
-// post of pictures, a web page), the LLM names the works it shows, and TMDB confirms
-// them. Each step logs one line with the Share's id. `hint`, given with a
-// Retry, goes to the LLM.
+// post of pictures, a web page), the LLM names the works it shows, and TMDB
+// confirms them. A video is only downloaded when its caption is not enough.
+// Each step logs one line with the Share's id. A Retry always watches the
+// video, and its hint goes to the LLM.
 export async function identifyShare(
   shareId: string,
   input: ShareInput,
-  { tmdb, readLink, llm, libraryState }: IdentifyDeps,
-  hint?: string,
+  deps: IdentifyDeps,
+  { hint, again }: Pick<RetryRequest, "hint" | "again"> = {},
 ): Promise<IdentificationResult> {
+  const { tmdb, readLink, libraryState } = deps;
+
   // 1. The shared link, or a link in the shared text, may be an IMDb or TMDB
   // page: certain, no LLM.
   const ids = findDirectIds(`${input.url ?? ""}\n${input.text ?? ""}`);
@@ -41,12 +60,25 @@ export async function identifyShare(
     }
   }
 
-  // 2. Otherwise the link is read: a video, an Instagram photo post or carousel, or any web page.
-  // If it cannot be read, the Identification fails with the reason.
-  const url = input.url;
-  if (!url) {
-    return { status: "NO_MATCH", extractors: [], clues: {}, candidates: [] };
+  // 2. A text without a link: it is all there is to read.
+  const { url, text } = input;
+  if (!url && !text) return { status: "NO_MATCH", extractors: [], clues: {}, candidates: [] };
+  const fromText = () =>
+    askLlm(shareId, "text", { clues: { caption: text }, hint, images: [] }, deps);
+  if (!url) return fromText();
+
+  // 3. A text sent with the link is its caption, as a bot reading Instagram's
+  // messages gets it: when it names the works, the link is not even read.
+  const textAsked = !again && !!text && namesAWork(text);
+  let costUsd: number | undefined;
+  if (textAsked) {
+    const asked = await askCaption(shareId, { caption: text }, deps);
+    if (asked.result) return asked.result;
+    costUsd = asked.costUsd;
   }
+
+  // 4. The link is read: a video, an Instagram photo post or carousel, or any web page.
+  // If it cannot be read, the text may do; else the Identification fails with the reason.
   const read = await step(
     shareId,
     "read",
@@ -54,13 +86,16 @@ export async function identifyShare(
     (link) => ({
       extractor: link.extractor,
       images: link.images.length,
-      audio: !!link.audio,
       directIds: link.directIds?.length ?? 0,
     }),
-  );
-  const clues: Clues = { caption: read.caption, author: read.author };
+  ).catch((error: Error) => error);
+  if (read instanceof Error) {
+    if (!text) throw read;
+    return withCost(costUsd, await orFail(read, fromText()));
+  }
+  const clues: Clues = { caption: read.caption ?? text, author: read.author };
 
-  // 3. A web page linking to IMDb or TMDB (Letterboxd, Wikipedia) names its work:
+  // 5. A web page linking to IMDb or TMDB (Letterboxd, Wikipedia) names its work:
   // certain, no LLM.
   if (read.directIds && read.directIds.length > 0) {
     const candidates = await identifyByIds(shareId, read.directIds, tmdb, libraryState);
@@ -75,43 +110,136 @@ export async function identifyShare(
     }
   }
 
-  // 4. The LLM reads the caption (and a page's text), looks at the images and
-  // listens to the sound; TMDB confirms its guesses.
+  // 6. No video: the LLM reads the caption (and a page's text) and looks at the images.
+  const { watch } = read;
+  if (!watch) {
+    const { images, firstImageInView } = read;
+    const llmInput = { clues, hint, text: read.text, images, firstImageInView };
+    return withCost(costUsd, await askLlm(shareId, read.extractor, llmInput, deps));
+  }
+
+  // 7. A video whose caption names the works is not downloaded.
+  if (!again && !textAsked && clues.caption && namesAWork(clues.caption)) {
+    const asked = await askCaption(shareId, clues, deps);
+    if (asked.result) return asked.result;
+    costUsd = asked.costUsd;
+  }
+
+  // 8. Otherwise the LLM looks at its frames and listens to its sound. If it
+  // cannot be downloaded (Instagram's login wall), its caption and cover may do.
+  const footage = await step(shareId, "watch", watch, ({ frames, audio }) => ({
+    images: frames.length,
+    audio: !!audio,
+  })).catch((error: Error) => error);
+  if (footage instanceof Error) {
+    const images = (await read.pagePictures?.()) ?? [];
+    if (!clues.caption && images.length === 0) throw footage;
+    const fromCaption = askLlm(shareId, "caption", { clues, hint, images }, deps);
+    return withCost(costUsd, await orFail(footage, fromCaption));
+  }
+  const { frames, audio } = footage;
+  const images = frames.map((frame) => frame.jpeg);
+  const result = await askLlm(shareId, "video", { clues, hint, images, audio }, deps);
+  return withCost(costUsd, {
+    ...result,
+    // Kept to show on the Share's page; the full frames only served the LLM.
+    frames: frames.map(({ atMs, thumbnail }) => ({ atMs, thumbnail })),
+  });
+}
+
+// Asks the LLM about a caption alone. A result only when it is sure of every
+// work and TMDB knows them all; what it cost either way.
+async function askCaption(
+  shareId: string,
+  clues: Clues,
+  deps: IdentifyDeps,
+): Promise<{ result?: IdentificationResult; costUsd?: number }> {
+  const { answer, costUsd } = await step(
+    shareId,
+    "llm-caption",
+    () => guessFromCaption(clues, deps.llm),
+    (reply) => ({ guesses: reply.answer.guesses.length, costUsd: reply.costUsd }),
+  );
+  const { guesses, reasoning } = answer;
+  if (guesses.length === 0 || guesses.some((guess) => guess.confidence < SURE)) return { costUsd };
+  const confirmed = await confirm(shareId, guesses, deps.tmdb);
+  if (confirmed.length < guesses.length) return { costUsd };
+
+  const candidates = await complete(shareId, confirmed, deps);
+  return {
+    costUsd,
+    result: {
+      status: "READY",
+      method: "LLM",
+      extractors: ["caption"],
+      clues,
+      reasoning,
+      candidates,
+      llmCostUsd: costUsd,
+    },
+  };
+}
+
+// Asks the LLM about everything there is; TMDB confirms its guesses.
+async function askLlm(
+  shareId: string,
+  extractor: string,
+  llmInput: LlmInput,
+  deps: IdentifyDeps,
+): Promise<IdentificationResult> {
   const { answer, costUsd } = await step(
     shareId,
     "llm",
-    () =>
-      guessTitles(
-        {
-          clues,
-          hint,
-          text: read.text,
-          images: read.images,
-          audio: read.audio,
-          firstImageInView: read.firstImageInView,
-        },
-        llm,
-      ),
+    () => guessTitles(llmInput, deps.llm),
     (reply) => ({ guesses: reply.answer.guesses.length, costUsd: reply.costUsd }),
   );
-  const confirmed = await step(
-    shareId,
-    "tmdb",
-    () => confirmOnTmdb(answer.guesses, tmdb),
-    (titles) => ({ candidates: titles.length }),
-  );
-  const tagged = await addKeywords(shareId, confirmed, tmdb);
-  const candidates = await checkLibrary(shareId, tagged, libraryState);
+  const confirmed = await confirm(shareId, answer.guesses, deps.tmdb);
+  const candidates = await complete(shareId, confirmed, deps);
   return {
     status: candidates.length > 0 ? "READY" : "NO_MATCH",
     method: "LLM",
-    extractors: [read.extractor],
-    clues,
+    extractors: [extractor],
+    clues: llmInput.clues,
     reasoning: answer.reasoning,
     candidates,
-    frames: read.frames,
     llmCostUsd: costUsd,
   };
+}
+
+function confirm(shareId: string, guesses: Guess[], tmdb: Tmdb): Promise<Candidate[]> {
+  return step(
+    shareId,
+    "tmdb",
+    () => confirmOnTmdb(guesses, tmdb),
+    (titles) => ({ candidates: titles.length }),
+  );
+}
+
+// The Candidates with their keywords and their Library state.
+async function complete(
+  shareId: string,
+  candidates: Candidate[],
+  { tmdb, libraryState }: IdentifyDeps,
+): Promise<Candidate[]> {
+  const tagged = await addKeywords(shareId, candidates, tmdb);
+  return checkLibrary(shareId, tagged, libraryState);
+}
+
+// What was found without the link or its video, if anything was. Otherwise the
+// reason they could not be read says more than "no match".
+async function orFail(
+  reason: Error,
+  attempt: Promise<IdentificationResult>,
+): Promise<IdentificationResult> {
+  const result = await attempt;
+  if (result.candidates.length === 0) throw reason;
+  return result;
+}
+
+// Adds what an earlier call to the LLM cost.
+function withCost(costUsd: number | undefined, result: IdentificationResult): IdentificationResult {
+  if (costUsd === undefined) return result;
+  return { ...result, llmCostUsd: costUsd + (result.llmCostUsd ?? 0) };
 }
 
 // Asks Seerr whether each Candidate is already in the library. Seerr being down

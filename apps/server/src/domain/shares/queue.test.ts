@@ -109,7 +109,10 @@ test("what Retry asked for reaches that Identification only", async () => {
   await shares.requeue(id);
   await until(async () => asked.length === 3);
 
-  // Nothing asked: the setting's effort, no hint.
-  const nothing = { effort: undefined, hint: undefined };
-  expect(asked).toEqual([nothing, { effort: "high", hint: "the Korean show" }, nothing]);
+  // Nothing asked: the setting's effort, no hint. A Retry says it is one.
+  expect(asked).toEqual([
+    {},
+    { effort: "high", hint: "the Korean show", again: true },
+    { again: true },
+  ]);
 });

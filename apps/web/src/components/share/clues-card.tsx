@@ -5,6 +5,8 @@ import { Card } from "./card";
 
 const EXTRACTORS: Record<string, string> = {
   video: "Video",
+  caption: "Caption, without the video",
+  text: "Text",
   pictures: "Pictures",
   // Shares identified before 0.17, when only Instagram photo posts were read.
   "instagram-photo": "Instagram photo",

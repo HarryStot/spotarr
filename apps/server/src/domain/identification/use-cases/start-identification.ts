@@ -21,7 +21,7 @@ export async function startIdentification(
     ...saved,
     identification: { ...saved.identification, effort: used },
   });
-  const result = await identifyShare(shareId, input, deps, retry.hint);
+  const result = await identifyShare(shareId, input, deps, retry);
   if (result.method !== "LLM") return result;
   return { ...result, effort: used };
 }

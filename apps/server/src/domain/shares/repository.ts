@@ -227,6 +227,7 @@ export class ShareRepository {
           llm_cost_usd: null,
           effort: retry.effort ?? null,
           hint: retry.hint ?? null,
+          again: 1,
           error: null,
         },
         trx,
@@ -264,16 +265,18 @@ export class ShareRepository {
     }
   }
 
-  // What Retry asked for this Share's Identification: an effort, a hint.
+  // What Retry asked for this Share's Identification: an effort, a hint. `again`
+  // is absent the first time.
   async retryRequest(id: string): Promise<RetryRequest> {
     const row = await this.db
       .selectFrom("shares")
-      .select(["effort", "hint"])
+      .select(["effort", "hint", "again"])
       .where("id", "=", id)
       .executeTakeFirst();
     return {
       effort: (row?.effort as Effort | null) ?? undefined,
       hint: row?.hint ?? undefined,
+      again: row?.again === 1 || undefined,
     };
   }
 

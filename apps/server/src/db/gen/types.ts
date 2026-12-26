@@ -44,6 +44,7 @@ export interface Settings {
 }
 
 export interface Shares {
+  again: Generated<number>;
   candidates: Generated<string>;
   clues: Generated<string>;
   created_at: Generated<string>;

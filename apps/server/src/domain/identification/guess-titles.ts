@@ -41,9 +41,19 @@ Rules:
 - Never invent a work: an empty list is a valid answer.
 - A hint from the person who shared the video corrects an earlier wrong answer: follow it.`;
 
+const CAPTION_INSTRUCTIONS = `You identify films and TV shows from the caption of a social media video. You cannot see the video: someone will watch it if the caption is not enough.
+
+Give the works only when the caption alone settles it:
+- it names, in words, every work the video is about;
+- a work it only compares to ("if you liked Inception"), tags among many hashtags or mentions in passing is not one the video is about;
+- a list announced but not given in full ("5 films to watch", with two named), or a caption cut mid-list, is not enough;
+- a plot, an actor or a guess of yours is not enough.
+Otherwise answer an empty list of guesses. When in doubt, answer an empty list.
+Prefer the original title and the release year: they are used to search TMDB.`;
+
 // What the LLM gets: a video's frames and sound, a post's pictures, or a web
 // page's text and pictures, and the hint given with a Retry.
-type LlmInput = {
+export type LlmInput = {
   clues: Clues;
   hint?: string;
   text?: string;
@@ -64,7 +74,7 @@ export async function guessTitles(
   return llm([
     {
       role: "system",
-      content: `${INSTRUCTIONS}\n\nToday is ${today.toISOString().slice(0, 10)}. Recent releases exist that you may know little about: trust what the share says and shows.`,
+      content: `${INSTRUCTIONS}\n\n${dateNote(today)}`,
     },
     {
       role: "user",
@@ -78,6 +88,23 @@ export async function guessTitles(
       ],
     },
   ]);
+}
+
+// Asks the LLM which works a video's caption names, without the video. No guess
+// means that the caption is not enough.
+export async function guessFromCaption(
+  clues: Clues,
+  llm: Llm,
+  today = new Date(),
+): Promise<LlmReply> {
+  return llm([
+    { role: "system", content: `${CAPTION_INSTRUCTIONS}\n\n${dateNote(today)}` },
+    { role: "user", content: cluesText(clues, undefined, undefined, undefined) },
+  ]);
+}
+
+function dateNote(today: Date): string {
+  return `Today is ${today.toISOString().slice(0, 10)}. Recent releases exist that you may know little about: trust what the share says and shows.`;
 }
 
 function cluesText(

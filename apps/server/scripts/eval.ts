@@ -66,7 +66,7 @@ let passed = 0;
 for (const { post, expected } of CASES) {
   // Kept to print what the LLM said when a case fails.
   let answer: Answer = { reasoning: "", guesses: [] };
-  const { candidates } = await identifyShare(
+  const { candidates, extractors } = await identifyShare(
     `eval_${post}`,
     { url: `https://www.instagram.com/${post}` },
     {
@@ -89,7 +89,7 @@ for (const { post, expected } of CASES) {
 
   const got = candidates.slice(0, allowed).map((c) => `${c.title} ${c.year ?? ""}`.trim());
   console.log(
-    `${ok ? "✅" : "❌"} ${post}  expected ${expected.map((w) => w.title).join(", ")}  got ${got.join(", ") || "nothing"}`,
+    `${ok ? "✅" : "❌"} ${post} (${extractors.join(", ")})  expected ${expected.map((w) => w.title).join(", ")}  got ${got.join(", ") || "nothing"}`,
   );
   if (!ok) {
     // What the LLM said, to tell a wrong guess from a wrong TMDB match.

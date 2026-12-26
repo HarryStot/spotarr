@@ -56,7 +56,9 @@ export type Summary =
 export type ShareInput = { url?: string; text?: string; image?: Uint8Array };
 
 // What a Retry asks for its Identification only. Absent: the setting's effort, no hint.
-export type RetryRequest = { effort?: Effort; hint?: string };
+// `again` is true for any Retry: the video is watched even if its caption named
+// a film, since that answer was not the right one.
+export type RetryRequest = { effort?: Effort; hint?: string; again?: boolean };
 
 export type Addition = {
   id: string;

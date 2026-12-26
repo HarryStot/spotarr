@@ -20,7 +20,7 @@ test("a Retry without an effort keeps the settings' one with the Share", async (
 
   await retryIdentification(id, {}, shares, settings);
 
-  expect(await shares.retryRequest(id)).toEqual({ effort: "medium", hint: undefined });
+  expect(await shares.retryRequest(id)).toEqual({ effort: "medium", again: true });
 });
 
 test("a Retry's effort and hint replace the settings' for that Identification", async () => {
@@ -28,5 +28,9 @@ test("a Retry's effort and hint replace the settings' for that Identification", 
 
   await retryIdentification(id, { effort: "high", hint: " the Korean show " }, shares, settings);
 
-  expect(await shares.retryRequest(id)).toEqual({ effort: "high", hint: "the Korean show" });
+  expect(await shares.retryRequest(id)).toEqual({
+    effort: "high",
+    hint: "the Korean show",
+    again: true,
+  });
 });

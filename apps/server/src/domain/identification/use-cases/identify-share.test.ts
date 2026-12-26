@@ -24,8 +24,10 @@ const reel: Link = {
   extractor: "video",
   caption: "tu as du choix sur Netflix",
   author: "CameraCam",
-  images: [new Uint8Array([1])],
-  frames: [{ atMs: 2500, thumbnail: new Uint8Array([2]) }],
+  images: [],
+  watch: async () => ({
+    frames: [{ atMs: 2500, jpeg: new Uint8Array([1]), thumbnail: new Uint8Array([2]) }],
+  }),
 };
 
 const notCalled = async (): Promise<never> => {
@@ -295,12 +297,170 @@ test("every step of an Identification logs one line with the Share's id", async 
   const lines = printed.mock.calls.map(([line]) => JSON.parse(String(line)));
   expect(lines.map((line) => line.step)).toEqual([
     "read",
+    "watch",
     "llm",
     "tmdb",
     "keywords",
     "library-check",
   ]);
   expect(lines.every((line) => line.shareId === "shr_42")).toBe(true);
-  expect(lines[0]).toMatchObject({ extractor: "video", images: 1, audio: false, directIds: 0 });
-  expect(lines[1]).toMatchObject({ guesses: 0, costUsd: 0.0012 });
+  expect(lines[0]).toMatchObject({ extractor: "video", images: 0, directIds: 0 });
+  expect(lines[1]).toMatchObject({ images: 1, audio: false });
+  expect(lines[2]).toMatchObject({ guesses: 0, costUsd: 0.0012 });
+});
+
+// A reel whose caption names its film, and the LLM's answers, one per call.
+const named: Link = { ...reel, caption: "Dune : Deuxième partie (2024) 🏜️" };
+const duneGuess: Guess = {
+  title: "Dune : Deuxième partie",
+  originalTitle: "Dune: Part Two",
+  year: 2024,
+  originalLanguage: "en",
+  type: "movie",
+  confidence: 0.95,
+  reason: "La légende le nomme.",
+};
+const nothing: Answer = { reasoning: "", guesses: [] };
+const found: Answer = { reasoning: "La légende.", guesses: [duneGuess] };
+const reelUrl = "https://www.instagram.com/reel/x/";
+const duneOnTmdb = () => fakeFetch({ "/3/search/movie": () => ({ page: 1, results: [dune] }) });
+const watchFails = async (): Promise<never> => {
+  throw new Error("yt-dlp failed: login required");
+};
+
+function llmAnsweringInTurn(...answers: Answer[]) {
+  const calls: ChatMessage[][] = [];
+  const llm: Llm = async (messages) => {
+    calls.push(messages);
+    const answer = answers[calls.length - 1];
+    if (!answer) throw new Error("one call too many");
+    return { answer, costUsd: 0.001 };
+  };
+  return { llm, calls };
+}
+
+test("a caption naming the film is enough: the video is not downloaded", async () => {
+  duneOnTmdb();
+  const { llm, calls } = llmAnsweringInTurn(found);
+  const result = await identifyShare(
+    "shr_test",
+    { url: reelUrl },
+    { tmdb, readLink: async () => ({ ...named, watch: notCalled }), llm, libraryState: available },
+  );
+  expect(result).toMatchObject({
+    status: "READY",
+    extractors: ["caption"],
+    candidates: [{ tmdbId: 693134, confidence: 0.95, libraryState: "AVAILABLE" }],
+    llmCostUsd: 0.001,
+  });
+  expect(result.frames).toBeUndefined();
+  expect(calls).toHaveLength(1);
+});
+
+test.each<[string, Answer]>([
+  ["names nothing", nothing],
+  ["leaves a doubt", { ...found, guesses: [duneGuess, { ...duneGuess, confidence: 0.6 }] }],
+])("when the caption %s, the video is watched, and both calls are paid", async (_, first) => {
+  duneOnTmdb();
+  const { llm, calls } = llmAnsweringInTurn(first, found);
+  const result = await identifyShare(
+    "shr_test",
+    { url: reelUrl },
+    { tmdb, readLink: async () => named, llm, libraryState: available },
+  );
+  expect(result).toMatchObject({ status: "READY", extractors: ["video"], llmCostUsd: 0.002 });
+  expect(result.frames).toHaveLength(1);
+  expect(calls).toHaveLength(2);
+});
+
+test("a film of the caption TMDB does not know: the video is watched", async () => {
+  fakeFetch({ "/3/search/movie": () => ({ page: 1, results: [] }) });
+  const { llm, calls } = llmAnsweringInTurn(found, nothing);
+  const result = await identifyShare(
+    "shr_test",
+    { url: reelUrl },
+    { tmdb, readLink: async () => named, llm, libraryState: available },
+  );
+  expect(result).toMatchObject({ status: "NO_MATCH", extractors: ["video"] });
+  expect(calls).toHaveLength(2);
+});
+
+test("a Retry watches the video, whatever its caption says", async () => {
+  duneOnTmdb();
+  const { llm, calls } = llmAnsweringInTurn(found);
+  const result = await identifyShare(
+    "shr_test",
+    { url: reelUrl },
+    { tmdb, readLink: async () => named, llm, libraryState: available },
+    { again: true },
+  );
+  expect(result.extractors).toEqual(["video"]);
+  expect(calls).toHaveLength(1);
+});
+
+test("a video that cannot be downloaded: its caption and its page's cover are used", async () => {
+  duneOnTmdb();
+  const { llm, calls } = llmAnsweringInTurn(found);
+  const pagePictures = async () => [new Uint8Array([7])];
+  const link: Link = { ...reel, watch: watchFails, pagePictures };
+  const result = await identifyShare(
+    "shr_test",
+    { url: reelUrl },
+    { tmdb, readLink: async () => link, llm, libraryState: available },
+  );
+  expect(result).toMatchObject({ status: "READY", extractors: ["caption"] });
+  const content = calls[0]?.[1]?.content;
+  const parts = Array.isArray(content) ? content.map((part) => part.type) : [];
+  expect(parts).toEqual(["text", "image_url"]);
+});
+
+test("a video that cannot be downloaded, whose caption says nothing: the reason", async () => {
+  const identify = (link: Link, llm: Llm) =>
+    identifyShare(
+      "shr_test",
+      { url: reelUrl },
+      { tmdb, readLink: async () => link, llm, libraryState: available },
+    );
+  const { llm } = llmAnsweringInTurn(nothing);
+  await expect(identify({ ...reel, watch: watchFails }, llm)).rejects.toThrow("login required");
+  const mute: Link = { ...reel, caption: undefined, watch: watchFails };
+  await expect(identify(mute, notCalled)).rejects.toThrow("login required");
+});
+
+test("a text without a link is read by the LLM", async () => {
+  duneOnTmdb();
+  const { llm } = llmAnsweringInTurn(found);
+  const result = await identifyShare(
+    "shr_test",
+    { text: "faut que je voie Dune 2" },
+    { tmdb, readLink: notCalled, llm, libraryState: available },
+  );
+  expect(result).toMatchObject({
+    status: "READY",
+    extractors: ["text"],
+    clues: { caption: "faut que je voie Dune 2" },
+  });
+});
+
+test("a caption sent with the link is enough: the link is not read", async () => {
+  duneOnTmdb();
+  const { llm } = llmAnsweringInTurn(found);
+  const result = await identifyShare(
+    "shr_test",
+    { url: reelUrl, text: "Dune : Deuxième partie (2024)" },
+    { tmdb, readLink: notCalled, llm, libraryState: available },
+  );
+  expect(result).toMatchObject({ status: "READY", extractors: ["caption"] });
+});
+
+test("a caption sent with a link that cannot be read is used, else the link's error", async () => {
+  duneOnTmdb();
+  const identify = (llm: Llm) =>
+    identifyShare(
+      "shr_test",
+      { url: reelUrl, text: "la suite de Dune" },
+      { tmdb, readLink: watchFails, llm, libraryState: available },
+    );
+  expect(await identify(llmAnsweringInTurn(found).llm)).toMatchObject({ extractors: ["text"] });
+  await expect(identify(llmAnsweringInTurn(nothing).llm)).rejects.toThrow("login required");
 });

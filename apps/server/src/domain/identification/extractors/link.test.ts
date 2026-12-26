@@ -23,8 +23,7 @@ const reel: Video = {
   kind: "video",
   caption: "tu as du choix sur Netflix",
   author: "CameraCam",
-  frames: [{ atMs: 2500, jpeg: new Uint8Array([1]), thumbnail: new Uint8Array([2]) }],
-  audio: new Uint8Array([3]),
+  watch: async () => ({ frames: [], audio: new Uint8Array([3]) }),
 };
 const carousel: Pictures = {
   kind: "pictures",
@@ -70,7 +69,7 @@ test("1. the page's IMDb or TMDB links are enough: no video, no pictures", async
   });
 });
 
-test("2. a video gives its frames and sound, even when its page could not be read", async () => {
+test("2. a video is described, not downloaded, even when its page could not be read", async () => {
   const link = await readLink(
     "https://www.instagram.com/reel/x/",
     readers({
@@ -82,10 +81,22 @@ test("2. a video gives its frames and sound, even when its page could not be rea
     extractor: "video",
     caption: "tu as du choix sur Netflix",
     author: "CameraCam",
-    images: [new Uint8Array([1])],
-    audio: new Uint8Array([3]),
-    frames: [{ atMs: 2500, thumbnail: new Uint8Array([2]) }],
+    images: [],
+    watch: reel.watch,
   });
+});
+
+test("2. a video whose page could be read also gives the page's pictures, if asked", async () => {
+  const link = await readLink(
+    "https://www.instagram.com/reel/x/",
+    readers({
+      readPage: async () => article,
+      readPost: async () => reel,
+      readPagePictures: async () => [new Uint8Array([7])],
+    }),
+  );
+  expect(link.images).toEqual([]);
+  expect(await link.pagePictures?.()).toEqual([new Uint8Array([7])]);
 });
 
 test("2. a post of pictures gives them all, the one in view first", async () => {

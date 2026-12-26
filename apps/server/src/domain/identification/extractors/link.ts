@@ -3,11 +3,11 @@ import type { Settings } from "../../settings/schema";
 import type { DirectId } from "./direct-ids";
 import type { Pictures } from "./pictures";
 import { readPost } from "./post";
-import type { Video } from "./video";
+import type { Footage, Video } from "./video";
 import { type Page, readPage, readPagePictures } from "./web-page";
 
-// What a shared link gave: the images (and sound) for the LLM, and the frames
-// kept to show on the Share's page, a post of pictures having none.
+// What a shared link gave: its caption, and the images for the LLM. A video
+// comes without images: `watch` downloads it, when its caption is not enough.
 export type Link = {
   extractor: "video" | "pictures" | "web";
   caption?: string;
@@ -15,8 +15,9 @@ export type Link = {
   // A web page's text, for the LLM only: not kept.
   text?: string;
   images: Uint8Array[];
-  audio?: Uint8Array;
-  frames?: { atMs: number; thumbnail: Uint8Array }[];
+  watch?: () => Promise<Footage>;
+  // The pictures of a video's page (its cover), for when it cannot be downloaded.
+  pagePictures?: () => Promise<Uint8Array[]>;
   // The IMDb and TMDB links of a web page: they name its work without the LLM.
   directIds?: DirectId[];
   // The first image is the carousel's picture the person shared the link from.
@@ -43,7 +44,7 @@ export function linkReaders(extraction: Settings["extraction"]): LinkReaders {
 // IMDb and TMDB links first, its content for the LLM last, when the link is
 // no video. From the surest answer to the least sure:
 //   1. the page's IMDb or TMDB links: certain, no LLM;
-//   2. the post: a video's frames and sound, or a post's pictures, for the LLM;
+//   2. the post: a video to watch, or a post's pictures, for the LLM;
 //   3. the page's content: its text and pictures for the LLM.
 // Each step's failure is kept as a value (`.catch`): a later step uses it.
 export async function readLink(url: string, readers: LinkReaders): Promise<Link> {
@@ -59,7 +60,8 @@ export async function readLink(url: string, readers: LinkReaders): Promise<Link>
   const post = await readers.readPost(url).catch((error: Error) => error);
   if (!(post instanceof Error)) {
     if (post.kind === "pictures") return fromPictures(post);
-    return fromVideo(post);
+    if (page instanceof Error) return fromVideo(post);
+    return { ...fromVideo(post), pagePictures: () => readers.readPagePictures(page) };
   }
 
   // 3. No post (an article, a poster): the page's content goes to the LLM,
@@ -103,10 +105,8 @@ function fromVideo(video: Video): Link {
     extractor: "video",
     caption: video.caption,
     author: video.author,
-    images: video.frames.map((frame) => frame.jpeg),
-    audio: video.audio,
-    // Kept to show on the Share's page; the full frames only served the LLM.
-    frames: video.frames.map(({ atMs, thumbnail }) => ({ atMs, thumbnail })),
+    images: [],
+    watch: video.watch,
   };
 }
 
