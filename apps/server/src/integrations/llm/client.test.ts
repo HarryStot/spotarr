@@ -108,3 +108,16 @@ test("a limit reached says when to call again, and is not called twice", async (
   expect(error.message).toContain("You exceeded your current quota");
   expect(fetch).toHaveBeenCalledTimes(1);
 });
+
+test("checking Gemini's key asks about the model, which is no call to it", async () => {
+  const gemini = {
+    ...config,
+    apiUrl: "https://generativelanguage.googleapis.com/v1beta/openai/",
+    model: "gemini-3.8-flash",
+  };
+  fakeFetch({ "/v1beta/openai/models/gemini-3.8-flash": { id: "models/gemini-3.8-flash" } });
+  await ping(gemini);
+  mock.restore();
+  fakeFetch({ "/v1beta/openai/models/gemini-3.8-flash": 400 });
+  await expect(ping(gemini)).rejects.toMatchObject({ code: "unavailable" });
+});

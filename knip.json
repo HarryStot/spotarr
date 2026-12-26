@@ -10,6 +10,9 @@
     },
     "packages/contract": {
       "ignoreDependencies": ["@bufbuild/protoc-gen-es"]
+    },
+    "apps/web": {
+      "entry": ["public/sw.js"]
     }
   },
   "ignoreBinaries": ["plutil", "shortcuts"],

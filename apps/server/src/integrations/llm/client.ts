@@ -43,10 +43,19 @@ export async function chat<Schema extends z.ZodType>(
 }
 
 // The smallest call that proves the key and the model work: a one-word answer,
-// about $0.00001.
+// about $0.00001. Gemini's free key counts calls, 20 a day for some models:
+// there, asking about the model proves as much and is not counted. OpenRouter
+// describes its models to anyone, so it would prove nothing of the key.
 export async function ping(config: LlmConfig): Promise<void> {
-  await newClient(config)
-    .chat.completions.create({
+  const client = newClient(config);
+  if (new URL(config.apiUrl).hostname === "generativelanguage.googleapis.com") {
+    await client.models.retrieve(config.model).catch((error) => {
+      throw llmError(error, config.effort);
+    });
+    return;
+  }
+  await client.chat.completions
+    .create({
       model: config.model,
       messages: [{ role: "user", content: "Answer ok." }],
       max_completion_tokens: 16,
