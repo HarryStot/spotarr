@@ -1,3 +1,4 @@
+import type { InstagramConfig } from "../../integrations/instagram/client";
 import { Jellyfin } from "../../integrations/jellyfin/client";
 import type { LlmConfig } from "../../integrations/llm/client";
 import type { RefractConfig } from "../../integrations/refract/client";
@@ -33,6 +34,11 @@ export function snugConfigFrom({ snug }: Settings): SnugConfig | undefined {
 // Undefined while Refract's key is empty: Refract is off.
 export function refractConfigFrom({ refract }: Settings): RefractConfig | undefined {
   return refract.apiKey ? { apiKey: refract.apiKey } : undefined;
+}
+
+// Undefined until both the token and the sender are set: Instagram is off.
+export function instagramConfigFrom({ instagram }: Settings): InstagramConfig | undefined {
+  return instagram.token && instagram.sender ? { token: instagram.token } : undefined;
 }
 
 export function llmConfigFrom({ identification }: Settings): LlmConfig {

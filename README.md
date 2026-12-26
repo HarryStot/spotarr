@@ -106,6 +106,18 @@ The web UI, once installed, is in Android's share sheet: nothing else to set up.
 
 A newly installed app can take a minute to show up in the share sheet. A text without a link ("Interstellar (2014)") can be shared too, and so can a screenshot: of the comment naming the film, a story, a conversation or a list.
 
+## 📨 Send reels by Instagram message
+
+Spotarr can have an Instagram account of its own: send it a reel, like to a friend. It asks Meta for new messages every minute, so nothing at home is open to the internet. Only your own messages are read.
+
+1. Create a second Instagram account and make it professional (Creator or Business). In its settings: Messages and story replies → Message controls → Connected tools → Allow access to messages.
+2. On [developers.facebook.com](https://developers.facebook.com/apps), create an app with the use case "Manage messaging & content on Instagram", in your business portfolio.
+3. Use cases → Customize → API setup with Unified login. Create a configuration: a system user access token that never expires, that Instagram account, and the permissions `instagram_basic` and `instagram_manage_messages`.
+4. Generate access tokens → Add account → invite that Instagram account as a tester, accept on instagram.com (Settings → Website permissions → Apps and websites → Tester invites), then Generate token. Meta shows it once.
+5. In Spotarr, Settings → Connections → Instagram: paste the token and your own username.
+
+Meta asks for no review of an app that only reads an account of yours. Your first message may wait in that account's requests: accept it.
+
 ## 💬 Ask an AI assistant
 
 Spotarr answers MCP (Model Context Protocol) clients at `/mcp`, with three read-only tools: `list_shares`, the History, filterable by genre, keyword, text and Summary, each Candidate with its TMDB genres, keywords, rating, overview and whether it was added; `list_genres`, the genres the filter accepts; and `list_keywords`, the TMDB keywords it accepts ("based on novel or book"). An assistant like Claude can then pick "a comedy for tonight" among what you shared.

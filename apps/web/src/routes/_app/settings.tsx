@@ -10,6 +10,7 @@ import { AppLinkSection } from "../../components/settings/app-link-section";
 import { ExtractionSection } from "../../components/settings/extraction-section";
 import type { Form } from "../../components/settings/fields";
 import { IdentificationSection } from "../../components/settings/identification-section";
+import { InstagramSection } from "../../components/settings/instagram-section";
 import { CollectionSection, JellyfinSection } from "../../components/settings/jellyfin-section";
 import { McpSection } from "../../components/settings/mcp-section";
 import { RefractSection } from "../../components/settings/refract-section";
@@ -50,6 +51,7 @@ function tabOf(field: string): SectionId | undefined {
   if (prefix === "identification" || prefix === "extraction") return "identification";
   if (prefix === "seerr" || prefix === "jellyfin" || prefix === "snug") return "connections";
   if (prefix === "refract" || prefix === "appLink") return "connections";
+  if (prefix === "instagram") return "connections";
   if (prefix === "access") return "access";
   if (prefix === "shareActions") return "automation";
   return undefined;
@@ -133,6 +135,7 @@ function SettingsForm({ saved }: { saved: Values }) {
           <>
             <SeerrSection form={form} />
             <JellyfinSection form={form} />
+            <InstagramSection form={form} />
             <RefractSection form={form} />
             <SnugSection form={form} />
             <AppLinkSection form={form} />

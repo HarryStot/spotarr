@@ -11,6 +11,9 @@ export function linkKey(link: string): string {
   if (host === "instagram.com" && instagram) {
     return `instagram:${instagram}:${url.searchParams.get("img_index") ?? ""}`;
   }
+  // A file of a post sent by message: signed anew each time, under one id.
+  const asset = url.searchParams.get("asset_id");
+  if (isMessageFile(link) && asset) return `instagram-file:${asset}`;
   const tiktok = url.pathname.match(/\/(?:video|photo)\/(\d+)/)?.[1];
   if (host === "tiktok.com" && tiktok) return `tiktok:${tiktok}`;
   const youtube = youtubeId(host, url);
@@ -22,6 +25,12 @@ export function linkKey(link: string): string {
   }
   url.searchParams.sort();
   return `${host}${url.pathname.replace(/\/$/, "")}?${url.searchParams}`;
+}
+
+// The address Meta gives for the file of a post sent by message. It stops
+// working after a while.
+export function isMessageFile(link: string): boolean {
+  return new URL(link).hostname === "lookaside.fbsbx.com";
 }
 
 function youtubeId(host: string, url: URL): string | undefined {

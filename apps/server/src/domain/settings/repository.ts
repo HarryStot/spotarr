@@ -24,6 +24,7 @@ export class SettingsRepository {
         jellyfin: { ...current.jellyfin, ...present(patch.jellyfin) },
         snug: { ...current.snug, ...present(patch.snug) },
         refract: { ...current.refract, ...present(patch.refract) },
+        instagram: { ...current.instagram, ...present(patch.instagram) },
         appLink: { ...current.appLink, ...present(patch.appLink) },
         shareActions: { ...current.shareActions, ...present(patch.shareActions) },
         extraction: { ...current.extraction, ...present(patch.extraction) },

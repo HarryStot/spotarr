@@ -1,10 +1,10 @@
-# For a fork: every push to film-reels is checked, then built as
-# ghcr.io/<owner>/spotarr:film-reels, for amd64 and arm64.
+# For a fork: every push to these branches is checked, then built as
+# ghcr.io/<owner>/spotarr:<branch>, for amd64 and arm64.
 name: fork image
 
 on:
   push:
-    branches: [film-reels]
+    branches: [film-reels, instagram-dm]
 
 permissions:
   contents: read
@@ -46,7 +46,7 @@ jobs:
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ghcr.io/${{ github.repository }}
-          tags: type=raw,value=film-reels
+          tags: type=raw,value=${{ github.ref_name }}
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .

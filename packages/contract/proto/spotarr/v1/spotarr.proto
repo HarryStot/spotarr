@@ -186,6 +186,7 @@ message Settings {
   ShareActionsSettings share_actions = 10;
   AppLinkSettings app_link = 11;
   RefractSettings refract = 12;
+  InstagramSettings instagram = 13;
 }
 
 // The App link: a link on each Candidate to its page in another app, such as
@@ -229,6 +230,14 @@ message SnugSettings {
   // "https://snug…/api/watchlist/<token>". Empty: off, and the
   // SNUG_WATCHLIST Action is not offered.
   optional string watchlist_url = 1;
+}
+
+// An Instagram account of Spotarr's own: what the user sends it is identified.
+message InstagramSettings {
+  // A token of a Meta app that reads this account's messages. Empty: off.
+  optional string token = 1;
+  // The user's own username: only their messages are read. Empty: off.
+  optional string sender = 2;
 }
 
 // Refract, the tracker of movies and TV shows: https://getrefract.app.

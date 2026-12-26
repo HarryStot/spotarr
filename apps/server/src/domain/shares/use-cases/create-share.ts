@@ -2,7 +2,7 @@ import { retryIdentification } from "../../identification/use-cases/retry-identi
 import type { SettingsRepository } from "../../settings/repository";
 import { parseInput } from "../input";
 import type { ShareRepository } from "../repository";
-import { linkKey } from "../rules/link-key";
+import { isMessageFile, linkKey } from "../rules/link-key";
 import type { ShareInput } from "../types";
 
 // Records a Share, QUEUED: the queue's workers pick it up within a second.
@@ -18,7 +18,9 @@ export async function createShare(
 ): Promise<string> {
   const { input, source } = parseInput(raw);
   const known = input.url ? await findByLink(input.url, shares) : undefined;
-  if (known) {
+  // A failed one whose address no longer works is no use: this one is new.
+  const expired = known?.status === "FAILED" && isMessageFile(known.url);
+  if (known && !expired) {
     if (known.status === "FAILED") await retryIdentification(known.id, {}, shares, settings);
     return known.id;
   }

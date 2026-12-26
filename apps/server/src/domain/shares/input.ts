@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isMessageFile } from "./rules/link-key";
 import type { ShareInput } from "./types";
 
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
@@ -22,6 +23,7 @@ export function parseInput(raw: ShareInput): { input: ShareInput; source: string
 
 // What the history shows in its Share column.
 function sourceOf({ url, image }: ShareInput): string {
+  if (url && isMessageFile(url)) return "instagram.com";
   if (url) return new URL(url).hostname.replace(/^www\./, "");
   return image ? "image" : "text";
 }

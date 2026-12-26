@@ -10,6 +10,7 @@ const SECTIONS = [
   "jellyfin",
   "snug",
   "refract",
+  "instagram",
   "appLink",
   "shareActions",
   "extraction",

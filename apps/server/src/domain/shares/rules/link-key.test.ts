@@ -41,3 +41,9 @@ test("any other page keeps its address, without the trackers", () => {
   same("https://a.test/film/?id=2&utm_source=x#top", "https://www.a.test/film?id=2&fbclid=y");
   expect(linkKey("https://a.test/film?id=2")).not.toBe(linkKey("https://a.test/film?id=3"));
 });
+
+test("a post's file sent by message is known by its id, not its signature", () => {
+  const file = "https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=181&signature=";
+  same(`${file}a`, `${file}b`);
+  expect(linkKey(`${file}a`)).not.toBe(linkKey(`${file}a`.replace("181", "182")));
+});

@@ -5,6 +5,8 @@ import { createApp } from "./app";
 import { openDatabase } from "./db";
 import { RuleRepository } from "./domain/auto-add/repository";
 import { syncCollectionInBackground } from "./domain/collection/use-cases/sync-collection";
+import { InstagramInbox } from "./domain/instagram/repository";
+import { receiveMessagesInBackground } from "./domain/instagram/use-cases/receive-messages";
 import { tmdbFrom } from "./domain/settings/adapters";
 import { SettingsRepository } from "./domain/settings/repository";
 import { ensureApiToken } from "./domain/settings/use-cases/ensure-api-token";
@@ -47,6 +49,11 @@ fillMissingDetails(shares, tmdbFrom(await settings.get()), today)
 // tell Spotarr when a title is watched. Nothing while Jellyfin is off.
 syncCollectionInBackground({ shares, settings }, "start");
 setInterval(() => syncCollectionInBackground({ shares, settings }, "timer"), 15 * 60_000);
+
+// What was sent to Spotarr's Instagram account, every minute. Asking rather than
+// being told keeps this server closed to the internet. Nothing while it is off.
+const inbox = new InstagramInbox(db);
+setInterval(() => receiveMessagesInBackground({ shares, settings, inbox }), 60_000);
 
 // ── 4. API: /health, the RPCs under /api, the frames, /mcp, /seerr ──
 const app = createApp({ apiToken: () => token, settings, shares, rules });

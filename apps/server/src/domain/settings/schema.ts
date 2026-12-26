@@ -76,6 +76,18 @@ export const SettingsSchema = z.object({
       apiKey: z.string().trim().default(""),
     })
     .prefault({}),
+  instagram: z
+    .object({
+      // A token of a Meta app that reads the account's messages. Empty: off.
+      token: z.string().trim().default(""),
+      // Whose messages are read: the user's own username, "@" or not. Empty: off.
+      sender: z
+        .string()
+        .trim()
+        .transform((name) => name.replace(/^@/, ""))
+        .default(""),
+    })
+    .prefault({}),
   // The App link: another app's page of a title. An empty link: none for that type.
   appLink: z
     .object({

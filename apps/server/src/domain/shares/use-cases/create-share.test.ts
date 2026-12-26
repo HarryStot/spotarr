@@ -41,3 +41,12 @@ test("a reel that failed is tried again when shared again", async () => {
   expect(await share("https://www.instagram.com/reel/DdmFkS8I7ta/")).toBe(first);
   expect((await shares.get(first))?.identification.status).toBe("QUEUED");
 });
+
+test("a file sent by message that failed is a new Share: its old address expired", async () => {
+  const { shares, share } = await setUp();
+  const file = "https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=181&signature=";
+  const first = await share(`${file}a`);
+  expect(await share(`${file}b`)).toBe(first);
+  await shares.fail(first, "expired", 5);
+  expect(await share(`${file}c`)).not.toBe(first);
+});

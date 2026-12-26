@@ -1,23 +1,25 @@
 import { ffmpegVersion } from "../../../integrations/ffmpeg/version";
+import { instagramAccount } from "../../../integrations/instagram/client";
 import { ping } from "../../../integrations/llm/client";
 import { ytDlpVersion } from "../../../integrations/ytdlp/ytdlp";
 import { jellyfinFrom, llmConfigFrom, seerrFrom, tmdbFrom } from "../adapters";
 import type { Settings } from "../schema";
 
 export type Dependency = {
-  name: "LLM" | "TMDB" | "Seerr" | "yt-dlp" | "ffmpeg" | "Jellyfin";
+  name: "LLM" | "TMDB" | "Seerr" | "yt-dlp" | "ffmpeg" | "Jellyfin" | "Instagram";
   state: "OK" | "NOT_CONFIGURED" | "ERROR";
   detail: string;
 };
 
 // Calls every Dependency at once; one failing never hides the others.
-// Seerr and Jellyfin are optional: each is listed only once its URL is set.
+// Seerr, Jellyfin and Instagram are optional: each is listed only once set.
 // Spotarr identifies without Seerr; it only cannot add or know the library.
 export async function checkDependencies(settings: Settings): Promise<Dependency[]> {
   const checks = [checkLlm(settings), checkTmdb(settings)];
   if (settings.seerr.url) checks.push(checkSeerr(settings));
   checks.push(checkYtDlp(), checkFfmpeg());
   if (settings.jellyfin.url) checks.push(checkJellyfin(settings));
+  if (settings.instagram.token) checks.push(checkInstagram(settings));
   return Promise.all(checks);
 }
 
@@ -75,6 +77,19 @@ async function checkJellyfin(settings: Settings): Promise<Dependency> {
     return { name: "Jellyfin", state: "OK", detail: `${version}, ${jellyfin.user}` };
   } catch (error) {
     return { name: "Jellyfin", state: "ERROR", detail: reason(error) };
+  }
+}
+
+async function checkInstagram(settings: Settings): Promise<Dependency> {
+  const { token, sender } = settings.instagram;
+  if (!sender) {
+    return { name: "Instagram", state: "NOT_CONFIGURED", detail: "your username is missing" };
+  }
+  try {
+    const account = await instagramAccount({ token });
+    return { name: "Instagram", state: "OK", detail: `@${account.username}, from @${sender}` };
+  } catch (error) {
+    return { name: "Instagram", state: "ERROR", detail: reason(error) };
   }
 }
 

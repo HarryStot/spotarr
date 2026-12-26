@@ -38,6 +38,10 @@ export interface Frames {
   thumbnail: Uint8Array;
 }
 
+export interface InstagramMessages {
+  id: string;
+}
+
 export interface LlmPause {
   id: Generated<number>;
   pauses: number;
@@ -75,6 +79,7 @@ export interface DB {
   additions: Additions;
   auto_add_rules: AutoAddRules;
   frames: Frames;
+  instagram_messages: InstagramMessages;
   llm_pause: LlmPause;
   settings: Settings;
   shares: Shares;
