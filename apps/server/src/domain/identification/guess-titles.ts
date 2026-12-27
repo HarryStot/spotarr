@@ -22,7 +22,8 @@ export const AnswerSchema = z.object({
   reasoning: z
     .string()
     .describe("Two or three sentences, in French, on what gave the answer away."),
-  guesses: z.array(GuessSchema).max(10),
+  // A "top 20" is the longest list worth reading.
+  guesses: z.array(GuessSchema).max(20),
 });
 export type Answer = z.infer<typeof AnswerSchema>;
 
@@ -38,6 +39,7 @@ For a picture alone, often a phone's screenshot of a post, its comments, a conve
 
 Rules:
 - One candidate per work when the share presents several (a "5 films to watch" video gives 5 candidates).
+- A ranking or a list: go through it to the end and give every work said or shown, in order, not only the first ones.
 - When a single work is uncertain, give up to 3 guesses, the most likely first.
 - Prefer the original title and the release year: they are used to search TMDB.
 - Under a post, people often ask "movie?" and others answer: the comments may be the only place naming the work. An answer by the post's author is the best clue. The same title from several people, or a much liked one, is a good clue. A lone answer may be a joke or a mistake: check it against what you see and hear, and lower the confidence when it does not fit.

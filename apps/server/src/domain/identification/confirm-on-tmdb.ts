@@ -2,7 +2,8 @@ import type { Tmdb, TmdbTitle } from "../../integrations/tmdb/client";
 import type { Candidate } from "../shares/types";
 import type { Guess } from "./guess-titles";
 
-const MAX_CANDIDATES = 10;
+// As many as the LLM may guess: a "top 20" keeps all its films.
+const MAX_CANDIDATES = 20;
 
 // Turns the LLM's guesses into Candidates that exist on TMDB. Each keeps the
 // LLM's confidence; a work guessed twice keeps the higher one. Best first.
