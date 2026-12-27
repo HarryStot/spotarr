@@ -109,6 +109,19 @@ test("a limit reached says when to call again, and is not called twice", async (
   expect(fetch).toHaveBeenCalledTimes(1);
 });
 
+test("an overloaded model is waited for, like a limit", async () => {
+  const answer = [{ error: { code: 503, message: "high demand" } }];
+  fakeFetch({}).mockImplementation((async () =>
+    Response.json(answer, { status: 503 })) as unknown as typeof globalThis.fetch);
+
+  const error = await chat(config, [], Answer).catch((e) => e);
+
+  expect(error).toBeInstanceOf(QuotaError);
+  expect(error.message).toContain("high demand");
+  expect(error.certain).toBe(false);
+  expect(error.retryAt.getTime()).toBeGreaterThan(Date.now());
+});
+
 test("checking Gemini's key asks about the model, which is no call to it", async () => {
   const gemini = {
     ...config,

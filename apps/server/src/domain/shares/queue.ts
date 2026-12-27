@@ -78,7 +78,7 @@ export class ShareQueue {
       if (result.method === "LLM") await this.shares.resume();
       log({ shareId: id, step: "identification", durationMs: elapsed(), status: result.status });
     } catch (error) {
-      // The LLM's limit is no fault of this Share: it waits for its turn.
+      // The LLM's limit, or its overload, is no fault of this Share: it waits for its turn.
       if (error instanceof QuotaError) {
         log({ shareId: id, step: "quota", error: error.message, retryAt: error.retryAt });
         await this.shares.pause(id, error);

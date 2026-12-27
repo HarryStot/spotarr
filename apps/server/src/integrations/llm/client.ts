@@ -127,6 +127,11 @@ function llmError(error: unknown, effort: Effort): SpotarrError {
     const { retryAt, certain } = quotaEnd(error.error, error.headers);
     return new QuotaError(`the LLM's limit is reached: ${error.message}`, retryAt, certain);
   }
+  // Too many people use the model: Gemini answers this at busy hours. It passes.
+  if (error instanceof OpenAI.APIError && error.status === 503) {
+    const { retryAt, certain } = quotaEnd(error.error, error.headers);
+    return new QuotaError(`the LLM is overloaded: ${error.message}`, retryAt, certain);
+  }
   if (error instanceof OpenAI.APIError && error.status) {
     return new SpotarrError("unavailable", `the LLM answered ${error.status}: ${error.message}`);
   }

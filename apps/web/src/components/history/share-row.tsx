@@ -77,7 +77,7 @@ function ShareCard({ share }: { share: Share }) {
 
 function progressText(share: Share): string {
   const until = waitingUntil(share);
-  return until ? `Waiting for the LLM's limit, until ${until}` : "Identifying…";
+  return until ? `Waiting for the LLM, until ${until}` : "Identifying…";
 }
 
 function CardTitle({ share }: { share: Share }) {

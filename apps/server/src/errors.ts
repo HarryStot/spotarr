@@ -19,7 +19,8 @@ export class SpotarrError extends Error {
   }
 }
 
-// The LLM's provider wants no more calls for now: too many this minute, or today.
+// The LLM's provider wants no more calls for now: too many this minute, or today,
+// or its model is overloaded.
 export class QuotaError extends SpotarrError {
   constructor(
     message: string,
