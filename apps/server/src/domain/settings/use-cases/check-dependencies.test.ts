@@ -106,3 +106,25 @@ test("Jellyfin is listed only once its URL is set, and needs its user", async ()
     detail: 'Jellyfin has no user named "paul"',
   });
 });
+
+test("Instagram is in error when Meta hides the user's last message", async () => {
+  const me = { id: "900", username: "Nathan" };
+  const bot = { id: "178", username: "reelbobine" };
+  const instagramAfter = async (messages: object[]) => {
+    mock.restore();
+    fakeFetch({
+      "/v26.0/me/assigned_instagram_accounts": { data: [bot] },
+      "/v26.0/178/conversations": { data: [{ id: "mine", participants: { data: [bot, me] } }] },
+      "/v26.0/mine": { messages: { data: messages } },
+    });
+    const instagram = { token: "EAAtest", sender: "nathan" };
+    const dependencies = await checkDependencies(SettingsSchema.parse({ instagram }));
+    return dependencies.find((d) => d.name === "Instagram");
+  };
+  const hidden = { id: "m1", from: me, message: "", is_unsupported: true };
+  const readable = { id: "m2", from: me, message: "Heat" };
+
+  // Newest first, as Meta gives them: only the last one counts.
+  expect(await instagramAfter([hidden, readable])).toMatchObject({ state: "ERROR" });
+  expect(await instagramAfter([readable, hidden])).toMatchObject({ state: "OK" });
+});

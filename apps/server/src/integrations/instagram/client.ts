@@ -22,6 +22,8 @@ const Message = z.object({
   id: z.string(),
   from: Person.nullish(),
   message: z.string().nullish(),
+  // Meta's word for a message whose content it does not give: a reel, often.
+  is_unsupported: z.boolean().nullish(),
   shares: z
     .object({
       data: z.array(
@@ -91,7 +93,7 @@ export async function messagesWith(
   // request (code 100) when it does not know one: then it is asked as it is.
   const read = (shares: string) =>
     get(config, `/${conversation.id}`, {
-      fields: `messages.limit(20){id,from,message,attachments,${shares}}`,
+      fields: `messages.limit(20){id,from,message,is_unsupported,attachments,${shares}}`,
     });
   const answer = await read("shares{url,link,name,description}").catch((error) => {
     if (error instanceof UnknownField) return read("shares");

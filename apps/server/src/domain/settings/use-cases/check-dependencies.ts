@@ -88,7 +88,17 @@ async function checkInstagram(settings: Settings): Promise<Dependency> {
   try {
     // The account alone proves little: Meta may still hide the user's messages.
     const account = await instagramAccount({ token });
-    await messagesWith({ token }, account, sender);
+    const messages = await messagesWith({ token }, account, sender);
+    // Newest first: the user's last message tells how it goes now.
+    const last = messages.find((m) => m.from?.username?.toLowerCase() === sender.toLowerCase());
+    if (last?.is_unsupported) {
+      return {
+        name: "Instagram",
+        state: "ERROR",
+        detail:
+          "Meta hides what your last message holds, as it does for shared reels: use your phone's share menu instead",
+      };
+    }
     return { name: "Instagram", state: "OK", detail: `@${account.username}, from @${sender}` };
   } catch (error) {
     return { name: "Instagram", state: "ERROR", detail: reason(error) };

@@ -110,6 +110,8 @@ A newly installed app can take a minute to show up in the share sheet. A text wi
 
 Spotarr can have an Instagram account of its own: send it a reel, like to a friend. It asks Meta for new messages every minute, so nothing at home is open to the internet. Only your own messages are read.
 
+> **Meta may hide the reels.** In December 2026, reels sent this way reached Spotarr empty (`is_unsupported`), with no link to read. The Status at the top then says so: share from the phone's share menu instead.
+
 1. Create a second Instagram account and make it professional (Creator or Business). In its settings: Messages and story replies → Message controls → Connected tools → Allow access to messages.
 2. On [developers.facebook.com](https://developers.facebook.com/apps), create an app with the use case "Manage messaging & content on Instagram", in your business portfolio.
 3. Use cases → Customize → API setup with Unified login. Create a configuration: a system user access token that never expires, that Instagram account, and the permissions `instagram_basic` and `instagram_manage_messages`.
