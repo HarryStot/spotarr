@@ -63,7 +63,9 @@ export async function instagramAccount(config: InstagramConfig): Promise<Instagr
 }
 
 // The last messages of the conversation with `username`, newest first: 20 at
-// most, Meta gives no more. Nobody else's conversation is read.
+// most, Meta gives no more. Nobody else's conversation is read. Fails when Meta
+// gives no such conversation: it leaves out, without a word, those of people
+// with no role on the app.
 export async function messagesWith(
   config: InstagramConfig,
   account: InstagramAccount,
@@ -78,7 +80,12 @@ export async function messagesWith(
   const conversation = conversations.data.find((c) =>
     c.participants?.data.some((p) => p.username?.toLowerCase() === username.toLowerCase()),
   );
-  if (!conversation) return [];
+  if (!conversation) {
+    throw new SpotarrError(
+      "unavailable",
+      `Meta shows @${account.username} no message from @${username} (${conversations.data.length} other conversations). If you sent one: add @${username} as a tester of the Meta app, and allow access to messages in Instagram's settings for @${account.username}`,
+    );
+  }
 
   // `shares` may need its own fields to say anything, and Meta refuses the whole
   // request (code 100) when it does not know one: then it is asked as it is.

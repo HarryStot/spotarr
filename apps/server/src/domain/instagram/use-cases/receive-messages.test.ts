@@ -77,6 +77,12 @@ test("the account's own messages are not read, nor is a stranger's conversation"
   expect(await deps.shares.all()).toEqual([]);
 });
 
+test("Meta hiding the user's conversation says what to do, instead of nothing", async () => {
+  const deps = await setUp();
+  fakeFetch({ ...meta([]), "/v26.0/178/conversations": { data: [] } });
+  await expect(receiveMessages(deps)).rejects.toThrow("add @nathan as a tester");
+});
+
 test("Meta refusing a field of `shares`: they are asked without naming any", async () => {
   const deps = await setUp();
   const answers: Record<string, object> = meta([reel("m1", "Heat")]);

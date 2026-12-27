@@ -1,5 +1,5 @@
 import { ffmpegVersion } from "../../../integrations/ffmpeg/version";
-import { instagramAccount } from "../../../integrations/instagram/client";
+import { instagramAccount, messagesWith } from "../../../integrations/instagram/client";
 import { ping } from "../../../integrations/llm/client";
 import { ytDlpVersion } from "../../../integrations/ytdlp/ytdlp";
 import { jellyfinFrom, llmConfigFrom, seerrFrom, tmdbFrom } from "../adapters";
@@ -86,7 +86,9 @@ async function checkInstagram(settings: Settings): Promise<Dependency> {
     return { name: "Instagram", state: "NOT_CONFIGURED", detail: "your username is missing" };
   }
   try {
+    // The account alone proves little: Meta may still hide the user's messages.
     const account = await instagramAccount({ token });
+    await messagesWith({ token }, account, sender);
     return { name: "Instagram", state: "OK", detail: `@${account.username}, from @${sender}` };
   } catch (error) {
     return { name: "Instagram", state: "ERROR", detail: reason(error) };

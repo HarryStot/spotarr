@@ -114,7 +114,8 @@ Spotarr can have an Instagram account of its own: send it a reel, like to a frie
 2. On [developers.facebook.com](https://developers.facebook.com/apps), create an app with the use case "Manage messaging & content on Instagram", in your business portfolio.
 3. Use cases → Customize → API setup with Unified login. Create a configuration: a system user access token that never expires, that Instagram account, and the permissions `instagram_basic` and `instagram_manage_messages`.
 4. Generate access tokens → Add account → invite that Instagram account as a tester, accept on instagram.com (Settings → Website permissions → Apps and websites → Tester invites), then Generate token. Meta shows it once.
-5. In Spotarr, Settings → Connections → Instagram: paste the token and your own username.
+5. App roles → Roles → Add people → Instagram Tester: invite the account you send from too, and accept the same way from that account. Without a role on the app, Meta hides its messages.
+6. In Spotarr, Settings → Connections → Instagram: paste the token and your own username.
 
 Meta asks for no review of an app that only reads an account of yours. Your first message may wait in that account's requests: accept it.
 
