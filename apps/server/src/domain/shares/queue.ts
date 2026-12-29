@@ -1,4 +1,4 @@
-import { QuotaError } from "../../errors";
+import { QuotaError, SpotarrError } from "../../errors";
 import { log } from "../../log";
 import type { RuleRepository } from "../auto-add/repository";
 import { endIdentification } from "../identification/use-cases/end-identification";
@@ -21,7 +21,8 @@ export type Identify = (
 //
 // A Share's whole lifecycle happens here: claimed, identified, finished or
 // failed, then ended (auto add). When the LLM's limit is reached, everything
-// waits for its end (see ShareRepository.pause).
+// waits for its end (see ShareRepository.pause). When it takes too long, that Share
+// alone is tried again later (see ShareRepository.retryLater).
 export class ShareQueue {
   private readonly shares: ShareRepository;
   private readonly settings: SettingsRepository;
@@ -82,6 +83,11 @@ export class ShareQueue {
       if (error instanceof QuotaError) {
         log({ shareId: id, step: "quota", error: error.message, retryAt: error.retryAt });
         await this.shares.pause(id, error);
+        return;
+      }
+      const tookTooLong = error instanceof SpotarrError && error.code === "timeout";
+      if (tookTooLong && (await this.shares.retryLater(id))) {
+        log({ shareId: id, step: "timeout", durationMs: elapsed(), error: error.message });
         return;
       }
       const message = error instanceof Error ? error.message : String(error);

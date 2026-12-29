@@ -1,6 +1,6 @@
 import { afterEach, expect, mock, spyOn, test } from "bun:test";
 import { openDatabase } from "../../db";
-import { QuotaError } from "../../errors";
+import { QuotaError, SpotarrError } from "../../errors";
 import { RuleRepository } from "../auto-add/repository";
 import { SettingsRepository } from "../settings/repository";
 import { type Identify, ShareQueue } from "./queue";
@@ -145,4 +145,30 @@ test("the LLM's limit makes every Share wait, then they are identified", async (
   await shares.resume();
   await until(async () => (await shares.get(second))?.identification.status === "NO_MATCH");
   expect((await shares.get(first))?.identification.status).toBe("NO_MATCH");
+});
+
+test("a Share that took too long waits alone, and is given up after three more tries", async () => {
+  let calls = 0;
+  const { shares, queue } = await setUp(async (_id, input) => {
+    if (input.text !== "slow") return noMatch;
+    calls++;
+    throw new SpotarrError("timeout", "the LLM took more than 60 s");
+  });
+  const slow = await shares.create({ text: "slow" }, "text");
+  const other = await shares.create({ text: "other" }, "text");
+  await queue.start();
+
+  for (let tries = 1; tries <= 3; tries++) {
+    await until(async () => (await shares.get(slow))?.identification.waitingUntil !== undefined);
+    expect(calls).toBe(tries);
+    await shares.retryNow();
+  }
+  await until(async () => (await shares.get(slow))?.identification.status === "FAILED");
+  expect(calls).toBe(4);
+  expect((await shares.get(other))?.identification.status).toBe("NO_MATCH");
+
+  // A Retry by hand starts the count again.
+  await shares.requeue(slow);
+  await until(async () => (await shares.get(slow))?.identification.waitingUntil !== undefined);
+  expect(calls).toBe(5);
 });

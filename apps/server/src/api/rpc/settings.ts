@@ -15,7 +15,10 @@ export function settingsRpcs(
     updateSettings: async (req) => {
       const saved = await settings.update(req.settings ?? {});
       // Another key or model has its own limit: the waiting Shares go on.
-      if (req.settings?.identification) await shares.resume();
+      if (req.settings?.identification) {
+        await shares.resume();
+        await shares.retryNow();
+      }
       return { settings: saved };
     },
 

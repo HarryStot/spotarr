@@ -46,6 +46,9 @@ const TOP_AUTHORS = 5;
 // How many posters the stats page stacks in its Added tile.
 const RECENTLY_ADDED = 5;
 
+// How many times an Identification that took too long is tried again.
+const MAX_TIMEOUTS = 3;
+
 const NOW = sql<string>`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`;
 
 // Every column but the image, which is only read by the Identification (see input()).
@@ -65,6 +68,7 @@ const COLUMNS = [
   "error",
   "effort",
   "hint",
+  "retry_at",
 ] as const;
 
 export class ShareRepository {
@@ -186,6 +190,7 @@ export class ShareRepository {
           .selectFrom("shares")
           .select("id")
           .where("status", "=", "QUEUED")
+          .where((eb) => eb.or([eb("retry_at", "is", null), eb("retry_at", "<=", NOW)]))
           .where(({ not, exists, selectFrom }) =>
             not(exists(selectFrom("llm_pause").select("id").where("until", ">", NOW))),
           )
@@ -219,6 +224,26 @@ export class ShareRepository {
         .onConflict((oc) => oc.column("id").doUpdateSet({ until, pauses }))
         .execute();
     });
+  }
+
+  // A service took too long, often the LLM at a busy hour: this Share alone is
+  // tried again in 5, 10, then 20 minutes. False after that: it is given up,
+  // since a video that always takes too long would be tried forever.
+  async retryLater(id: string): Promise<boolean> {
+    const { timeouts } = await this.db
+      .selectFrom("shares")
+      .select("timeouts")
+      .where("id", "=", id)
+      .executeTakeFirstOrThrow();
+    if (timeouts >= MAX_TIMEOUTS) return false;
+    const retryAt = new Date(Date.now() + 2 ** timeouts * 5 * 60_000).toISOString();
+    await this.update(id, { status: "QUEUED", timeouts: timeouts + 1, retry_at: retryAt });
+    return true;
+  }
+
+  // The settings name another LLM: the Shares it took too long for go on at once.
+  async retryNow(): Promise<void> {
+    await this.db.updateTable("shares").set({ retry_at: null }).execute();
   }
 
   // The LLM answered, or the settings name another one: no more waiting.
@@ -292,6 +317,8 @@ export class ShareRepository {
           effort: retry.effort ?? null,
           hint: retry.hint ?? null,
           again: 1,
+          timeouts: 0,
+          retry_at: null,
           error: null,
         },
         trx,
@@ -552,6 +579,7 @@ type ShareRow = {
   error: string | null;
   effort: string | null;
   hint: string | null;
+  retry_at: string | null;
 };
 
 type AdditionRow = {
@@ -598,13 +626,20 @@ function toShare(
       error: row.error ?? undefined,
       effort: (row.effort as Effort | null) ?? undefined,
       hint: row.hint ?? undefined,
-      waitingUntil: status === "QUEUED" ? pausedUntil : undefined,
+      waitingUntil: status === "QUEUED" ? latest(pausedUntil, row.retry_at) : undefined,
     },
     candidates,
     additions,
     frames: frameRows.map((f) => ({ position: f.position, atMs: f.at_ms })),
     summary: summaryOf(status, candidates, additions),
   };
+}
+
+// The later of the two ends, once the past ones are left out. ISO dates sort as text.
+function latest(pausedUntil: string | undefined, retryAt: string | null): string | undefined {
+  const now = new Date().toISOString();
+  const ends = [pausedUntil ?? "", retryAt ?? ""].filter((end) => end > now);
+  return ends.sort().at(-1);
 }
 
 function toAddition(row: AdditionRow): Addition {

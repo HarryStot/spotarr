@@ -70,8 +70,10 @@ export interface Shares {
   llm_cost_usd: number | null;
   method: string | null;
   reasoning: string | null;
+  retry_at: string | null;
   source: string | null;
   status: Generated<string>;
+  timeouts: Generated<number>;
   updated_at: Generated<string>;
 }
 
