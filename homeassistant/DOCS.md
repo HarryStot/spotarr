@@ -31,3 +31,5 @@ Meta needs an HTTPS address open to the internet. The app has its own Tailscale,
 6. In the Meta app, set the webhook's callback URL to that address followed by `/webhook`, and the privacy policy URL to that address followed by `/privacy`.
 
 The sign-in is kept across restarts, updates and backups.
+
+Once signed in, your own Tailscale devices also open Spotarr from anywhere, at `http://spotarr:3000`. The Shortcut can use that address.
