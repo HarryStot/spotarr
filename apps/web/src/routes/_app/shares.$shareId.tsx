@@ -53,8 +53,8 @@ function CandidatesCardBody({ share }: { share: Share }) {
   if (until) {
     return (
       <p className="text-text-muted">
-        The LLM is overloaded or its limit is reached. This share is identified on its own from{" "}
-        {until}, or at once if you choose another model in{" "}
+        The LLM is too slow, overloaded or its limit is reached. This share is identified on its own
+        from {until}, or at once if you choose another model in{" "}
         <Link to="/settings" search={{ section: "identification" }} className="underline">
           Settings
         </Link>

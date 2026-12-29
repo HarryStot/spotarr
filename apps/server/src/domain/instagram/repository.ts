@@ -1,7 +1,7 @@
 import type { Kysely } from "kysely";
 import type { DB } from "../../db";
 
-// The Instagram messages already read: Meta gives the same last 20 every time.
+// The Instagram messages already read: Meta may send one twice.
 export class InstagramInbox {
   constructor(private readonly db: Kysely<DB>) {}
 

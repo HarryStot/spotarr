@@ -4,6 +4,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { createApp } from "../../app";
 import { openDatabase } from "../../db";
 import { RuleRepository } from "../../domain/auto-add/repository";
+import { InstagramInbox } from "../../domain/instagram/repository";
 import { SettingsRepository } from "../../domain/settings/repository";
 import { ShareRepository } from "../../domain/shares/repository";
 import type { Candidate } from "../../domain/shares/types";
@@ -15,6 +16,7 @@ await settings.setMcpToken("mcp-token");
 const shares = new ShareRepository(db);
 const app = createApp({
   rules: new RuleRepository(db),
+  inbox: new InstagramInbox(db),
   apiToken: () => "api-token",
   settings,
   shares,

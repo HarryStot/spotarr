@@ -1,9 +1,15 @@
 import { SpotarrService } from "@spotarr/contract";
 import { Hono, type MiddlewareHandler } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { HTTPException } from "hono/http-exception";
-import { requireMcpToken, requireSeerrToken, requireToken } from "./api/auth";
+import { requireMcpToken, requireMetaSignature, requireSeerrToken, requireToken } from "./api/auth";
 import { connectHandler } from "./api/connect";
 import { serveFrame } from "./api/frames";
+import {
+  instagramPrivacy,
+  instagramWebhook,
+  verifyInstagramWebhook,
+} from "./api/instagram-webhook";
 import { mcpHandler } from "./api/mcp/server";
 import { appLinkRpcs } from "./api/rpc/app-link";
 import { authRpcs } from "./api/rpc/auth";
@@ -16,6 +22,7 @@ import { statusRpcs } from "./api/rpc/status";
 import { streamingRpcs } from "./api/rpc/streaming";
 import { seerrWebhook } from "./api/seerr-webhook";
 import type { RuleRepository } from "./domain/auto-add/repository";
+import type { InstagramInbox } from "./domain/instagram/repository";
 import type { SettingsRepository } from "./domain/settings/repository";
 import type { ShareRepository } from "./domain/shares/repository";
 import { log } from "./log";
@@ -25,14 +32,16 @@ export type AppDeps = {
   settings: SettingsRepository;
   shares: ShareRepository;
   rules: RuleRepository;
+  inbox: InstagramInbox;
 };
 
 // Routes: GET /health (open), POST /api/* (Connect RPCs, token required but
 // for Login), GET /frames/* (video thumbnails, token required), /mcp (the MCP
 // server, MCP token required), POST /seerr/webhook (Seerr reporting a change,
-// Seerr token required). index.ts adds the web UI after them.
+// Seerr token required), /instagram/* (messages from Meta, signed; the only
+// routes meant to be open to the internet). index.ts adds the web UI after them.
 // Each file in api/rpc/ implements the RPCs of one domain.
-export function createApp({ apiToken, settings, shares, rules }: AppDeps): Hono {
+export function createApp({ apiToken, settings, shares, rules, inbox }: AppDeps): Hono {
   const rpc = connectHandler({ interceptors: [errorsToConnect] }, (router) =>
     router.service(SpotarrService, {
       ...authRpcs(apiToken),
@@ -76,6 +85,17 @@ export function createApp({ apiToken, settings, shares, rules }: AppDeps): Hono 
     requireSeerrToken(async () => (await settings.get()).access.seerrToken),
   );
   app.post("/seerr/webhook", seerrWebhook(shares, settings));
+  app.use("/instagram/*", logRequest);
+  app.get("/instagram/privacy", instagramPrivacy);
+  app.get("/instagram/webhook", verifyInstagramWebhook(settings));
+  app.post(
+    "/instagram/webhook",
+    // Read before the signature is checked, so kept small: anyone can send one.
+    bodyLimit({ maxSize: 1024 * 1024 }),
+    requireMetaSignature(async () => (await settings.get()).instagram.appSecret),
+    instagramWebhook({ shares, settings, inbox }),
+  );
+  app.all("/instagram/*", (c) => c.notFound());
 
   return app;
 }

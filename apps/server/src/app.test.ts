@@ -3,6 +3,7 @@ import pkg from "../package.json";
 import { createApp } from "./app";
 import { openDatabase } from "./db";
 import { RuleRepository } from "./domain/auto-add/repository";
+import { InstagramInbox } from "./domain/instagram/repository";
 import { SettingsRepository } from "./domain/settings/repository";
 import { ShareRepository } from "./domain/shares/repository";
 import { until } from "./domain/shares/test-helpers";
@@ -20,6 +21,7 @@ await settings.setApiToken("secret-token");
 const shares = new ShareRepository(db);
 const app = createApp({
   rules: new RuleRepository(db),
+  inbox: new InstagramInbox(db),
   apiToken: () => "secret-token",
   settings,
   shares,

@@ -6,10 +6,10 @@ import { openDatabase } from "./db";
 import { RuleRepository } from "./domain/auto-add/repository";
 import { syncCollectionInBackground } from "./domain/collection/use-cases/sync-collection";
 import { InstagramInbox } from "./domain/instagram/repository";
-import { receiveMessagesInBackground } from "./domain/instagram/use-cases/receive-messages";
 import { tmdbFrom } from "./domain/settings/adapters";
 import { SettingsRepository } from "./domain/settings/repository";
 import { ensureApiToken } from "./domain/settings/use-cases/ensure-api-token";
+import { ensureInstagramVerifyToken } from "./domain/settings/use-cases/ensure-instagram-verify-token";
 import { ensureMcpToken } from "./domain/settings/use-cases/ensure-mcp-token";
 import { ensureSeerrToken } from "./domain/settings/use-cases/ensure-seerr-token";
 import { ShareQueue } from "./domain/shares/queue";
@@ -29,6 +29,7 @@ const db = await openDatabase(join(dataDir, "spotarr.db"));
 const settings = new SettingsRepository(db);
 const shares = new ShareRepository(db);
 const rules = new RuleRepository(db);
+const inbox = new InstagramInbox(db);
 
 // Printed at every start: the logs are where the token is found again if
 // lost, since the Settings page that shows it needs it to sign in.
@@ -37,6 +38,7 @@ console.log(`API token${created ? " (new)" : ""}: ${token}`);
 // Shown in the Settings page only, never printed.
 await ensureMcpToken(settings);
 await ensureSeerrToken(settings);
+await ensureInstagramVerifyToken(settings);
 
 // ── 3. Background: workers identify ─────────────────────────────────
 await new ShareQueue({ shares, settings, rules }).start();
@@ -50,13 +52,8 @@ fillMissingDetails(shares, tmdbFrom(await settings.get()), today)
 syncCollectionInBackground({ shares, settings }, "start");
 setInterval(() => syncCollectionInBackground({ shares, settings }, "timer"), 15 * 60_000);
 
-// What was sent to Spotarr's Instagram account, every minute. Asking rather than
-// being told keeps this server closed to the internet. Nothing while it is off.
-const inbox = new InstagramInbox(db);
-setInterval(() => receiveMessagesInBackground({ shares, settings, inbox }), 60_000);
-
-// ── 4. API: /health, the RPCs under /api, the frames, /mcp, /seerr ──
-const app = createApp({ apiToken: () => token, settings, shares, rules });
+// ── 4. API: /health, the RPCs under /api, the frames, /mcp, /seerr, /instagram ──
+const app = createApp({ apiToken: () => token, settings, shares, rules, inbox });
 
 // ── 5. Web UI: the built front (pnpm build), on every other GET ─────
 // Added last, so it never catches an API route. In dev, Vite serves the

@@ -107,24 +107,20 @@ test("Jellyfin is listed only once its URL is set, and needs its user", async ()
   });
 });
 
-test("Instagram is in error when Meta hides the user's last message", async () => {
-  const me = { id: "900", username: "Nathan" };
-  const bot = { id: "178", username: "reelbobine" };
-  const instagramAfter = async (messages: object[]) => {
-    mock.restore();
-    fakeFetch({
-      "/v26.0/me/assigned_instagram_accounts": { data: [bot] },
-      "/v26.0/178/conversations": { data: [{ id: "mine", participants: { data: [bot, me] } }] },
-      "/v26.0/mine": { messages: { data: messages } },
-    });
-    const instagram = { token: "EAAtest", sender: "nathan" };
+test("Instagram asks Meta for the messages, once its app secret is set", async () => {
+  const instagramWith = async (appSecret: string) => {
+    const instagram = { token: "EAAtest", sender: "nathan", appSecret };
     const dependencies = await checkDependencies(SettingsSchema.parse({ instagram }));
     return dependencies.find((d) => d.name === "Instagram");
   };
-  const hidden = { id: "m1", from: me, message: "", is_unsupported: true };
-  const readable = { id: "m2", from: me, message: "Heat" };
+  const fetch = fakeFetch({
+    "/v26.0/me/assigned_instagram_accounts": { data: [{ id: "178", username: "reelbobine" }] },
+    "/v26.0/178/subscribed_apps": { success: true },
+  });
 
-  // Newest first, as Meta gives them: only the last one counts.
-  expect(await instagramAfter([hidden, readable])).toMatchObject({ state: "ERROR" });
-  expect(await instagramAfter([readable, hidden])).toMatchObject({ state: "OK" });
+  expect(await instagramWith("")).toMatchObject({ state: "NOT_CONFIGURED" });
+  expect(await instagramWith("app-secret")).toMatchObject({ state: "OK" });
+  const subscribed = fetch.mock.calls.find(([url]) => String(url).includes("subscribed_apps"));
+  expect(String(subscribed?.[0])).toContain("subscribed_fields=messages");
+  expect(subscribed?.[1]?.method).toBe("POST");
 });

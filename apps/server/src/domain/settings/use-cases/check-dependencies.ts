@@ -1,5 +1,5 @@
 import { ffmpegVersion } from "../../../integrations/ffmpeg/version";
-import { instagramAccount, messagesWith } from "../../../integrations/instagram/client";
+import { instagramAccount, subscribeToMessages } from "../../../integrations/instagram/client";
 import { ping } from "../../../integrations/llm/client";
 import { ytDlpVersion } from "../../../integrations/ytdlp/ytdlp";
 import { jellyfinFrom, llmConfigFrom, seerrFrom, tmdbFrom } from "../adapters";
@@ -81,24 +81,15 @@ async function checkJellyfin(settings: Settings): Promise<Dependency> {
 }
 
 async function checkInstagram(settings: Settings): Promise<Dependency> {
-  const { token, sender } = settings.instagram;
-  if (!sender) {
-    return { name: "Instagram", state: "NOT_CONFIGURED", detail: "your username is missing" };
+  const { token, sender, appSecret } = settings.instagram;
+  if (!sender || !appSecret) {
+    const missing = sender ? "the app secret is missing" : "your username is missing";
+    return { name: "Instagram", state: "NOT_CONFIGURED", detail: missing };
   }
   try {
-    // The account alone proves little: Meta may still hide the user's messages.
     const account = await instagramAccount({ token });
-    const messages = await messagesWith({ token }, account, sender);
-    // Newest first: the user's last message tells how it goes now.
-    const last = messages.find((m) => m.from?.username?.toLowerCase() === sender.toLowerCase());
-    if (last?.is_unsupported) {
-      return {
-        name: "Instagram",
-        state: "ERROR",
-        detail:
-          "Meta hides what your last message holds, as it does for shared reels: use your phone's share menu instead",
-      };
-    }
+    // Turns the messages on after the setup, and on again if Meta turned them off.
+    await subscribeToMessages({ token }, account);
     return { name: "Instagram", state: "OK", detail: `@${account.username}, from @${sender}` };
   } catch (error) {
     return { name: "Instagram", state: "ERROR", detail: reason(error) };

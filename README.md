@@ -108,18 +108,20 @@ A newly installed app can take a minute to show up in the share sheet. A text wi
 
 ## 📨 Send reels by Instagram message
 
-Spotarr can have an Instagram account of its own: send it a reel, like to a friend. It asks Meta for new messages every minute, so nothing at home is open to the internet. Only your own messages are read.
-
-> **Meta may hide the reels.** In December 2026, reels sent this way reached Spotarr empty (`is_unsupported`), with no link to read. The Status at the top then says so: share from the phone's share menu instead.
+Spotarr can have an Instagram account of its own: send it a reel, like to a friend. Meta sends each message to Spotarr, signed, so one address of Spotarr must be open to the internet. Only your own messages are read. The phone's share menu does the same without any of this.
 
 1. Create a second Instagram account and make it professional (Creator or Business). In its settings: Messages and story replies → Message controls → Connected tools → Allow access to messages.
 2. On [developers.facebook.com](https://developers.facebook.com/apps), create an app with the use case "Manage messaging & content on Instagram", in your business portfolio.
 3. Use cases → Customize → API setup with Unified login. Create a configuration: a system user access token that never expires, that Instagram account, and the permissions `instagram_basic` and `instagram_manage_messages`.
 4. Generate access tokens → Add account → invite that Instagram account as a tester, accept on instagram.com (Settings → Website permissions → Apps and websites → Tester invites), then Generate token. Meta shows it once.
-5. App roles → Roles → Add people → Instagram Tester: invite the account you send from too, and accept the same way from that account. Without a role on the app, Meta hides its messages.
-6. In Spotarr, Settings → Connections → Instagram: paste the token and your own username.
+5. App roles → Roles → Add people → Instagram Tester: invite the account you send from too, and accept the same way from that account.
+6. In Spotarr, Settings → Connections → Instagram: paste the token, your own username, and the app secret (Meta: App settings → Basic).
+7. Open `/instagram` to the internet, over HTTPS, and nothing else. With Tailscale, where 3000 is Spotarr's port: `tailscale funnel --bg --https=8443 --set-path=/instagram http://127.0.0.1:3000/instagram`.
+8. In the Meta app, configure the webhooks: the callback URL is that address followed by `/instagram/webhook`, the verify token is in Spotarr's settings, and the field to turn on is `messages`.
+9. Meta sends nothing until the app is published: App settings → Basic → privacy policy URL, that address followed by `/instagram/privacy`, then Publish.
+10. Open Spotarr's Status: it turns the messages on, and says whether Instagram works.
 
-Meta asks for no review of an app that only reads an account of yours. Your first message may wait in that account's requests: accept it.
+Your first message may wait in that account's requests: accept it.
 
 ## 💬 Ask an AI assistant
 

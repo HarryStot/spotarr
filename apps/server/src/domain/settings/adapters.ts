@@ -36,7 +36,7 @@ export function refractConfigFrom({ refract }: Settings): RefractConfig | undefi
   return refract.apiKey ? { apiKey: refract.apiKey } : undefined;
 }
 
-// Undefined until both the token and the sender are set: Instagram is off.
+// Undefined until the token and the sender are set: Instagram is off.
 export function instagramConfigFrom({ instagram }: Settings): InstagramConfig | undefined {
   return instagram.token && instagram.sender ? { token: instagram.token } : undefined;
 }

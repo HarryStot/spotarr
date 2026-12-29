@@ -78,7 +78,7 @@ export const SettingsSchema = z.object({
     .prefault({}),
   instagram: z
     .object({
-      // A token of a Meta app that reads the account's messages. Empty: off.
+      // A token of the Meta app that receives the account's messages. Empty: off.
       token: z.string().trim().default(""),
       // Whose messages are read: the user's own username, "@" or not. Empty: off.
       sender: z
@@ -86,6 +86,8 @@ export const SettingsSchema = z.object({
         .trim()
         .transform((name) => name.replace(/^@/, ""))
         .default(""),
+      // The Meta app's secret, which signs what Meta sends. Empty: off.
+      appSecret: z.string().trim().default(""),
     })
     .prefault({}),
   // The App link: another app's page of a title. An empty link: none for that type.
@@ -138,6 +140,9 @@ export const SettingsSchema = z.object({
       // What Seerr gives when it reports a change, at /seerr/webhook; refused
       // anywhere else. Generated at first start, changed by regenerateSeerrToken() only.
       seerrToken: z.string().default(""),
+      // What Meta repeats when /instagram/webhook is entered in the Meta app.
+      // Generated at first start, never changed: it opens nothing.
+      instagramVerifyToken: z.string().default(""),
     })
     .prefault({}),
 });

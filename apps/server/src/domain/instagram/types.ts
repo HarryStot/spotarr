@@ -1,0 +1,28 @@
+import { z } from "zod";
+
+// A message as Meta sends it to the webhook. A shared reel is an attachment of
+// type "ig_reel", with its link and its caption (`title`), seen on 2026-12-29.
+// Meta documents little of it: every field may be missing.
+const InstagramMessageSchema = z.object({
+  mid: z.string(),
+  text: z.string().nullish(),
+  attachments: z
+    .array(
+      z.object({
+        type: z.string(),
+        payload: z.object({ url: z.string().nullish(), title: z.string().nullish() }).nullish(),
+      }),
+    )
+    .nullish(),
+});
+export type InstagramMessage = z.infer<typeof InstagramMessageSchema>;
+
+// What Meta posts: several messages may come at once. An event with no message
+// (a reaction, a message read) is not for Spotarr.
+export const InstagramEventsSchema = z.object({
+  entry: z.array(
+    z.object({
+      messaging: z.array(z.object({ message: InstagramMessageSchema.nullish() })).nullish(),
+    }),
+  ),
+});

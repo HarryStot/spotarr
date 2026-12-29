@@ -8,16 +8,16 @@ import { receiveMessages } from "./receive-messages";
 
 afterEach(() => mock.restore());
 
-const me = { id: "900", username: "Nathan" };
-const bot = { id: "178", username: "reelbobine" };
-const reel = (id: string, code: string, from = me) => ({
-  id,
-  from,
-  message: "",
-  shares: {
-    data: [{ url: `https://www.instagram.com/reel/${code}/`, description: `${code} (1995)` }],
-  },
+const reel = (mid: string, code: string) => ({
+  mid,
+  attachments: [
+    {
+      type: "ig_reel",
+      payload: { url: `https://www.instagram.com/reel/${code}/`, title: `${code} (1995)` },
+    },
+  ],
 });
+const from = (username: string) => ({ from: { id: "900", username } });
 
 async function setUp() {
   const db = await openDatabase(":memory:");
@@ -30,23 +30,11 @@ async function setUp() {
   return deps;
 }
 
-// Meta's answers, the messages newest first.
-const meta = (messages: object[]) => ({
-  "/v26.0/me/assigned_instagram_accounts": { data: [bot] },
-  "/v26.0/178/conversations": {
-    data: [
-      { id: "stranger", participants: { data: [bot, { id: "5", username: "someone" }] } },
-      { id: "mine", participants: { data: [bot, me] } },
-    ],
-  },
-  "/v26.0/mine": { messages: { data: messages } },
-});
-
-test("each reel sent becomes a Share, with its caption, in the order sent", async () => {
+test("each reel sent becomes a Share, with its caption", async () => {
   const deps = await setUp();
-  const fetch = fakeFetch(meta([reel("m2", "Ronin"), reel("m1", "Heat")]));
+  const fetch = fakeFetch({ "/v26.0/m1": from("Nathan"), "/v26.0/m2": from("Nathan") });
 
-  await receiveMessages(deps);
+  await receiveMessages([reel("m1", "Heat"), reel("m2", "Ronin")], deps);
 
   const all = await deps.shares.all();
   expect(all.map((share) => share.input)).toMatchObject([
@@ -62,63 +50,41 @@ test("each reel sent becomes a Share, with its caption, in the order sent", asyn
 
 test("a message is read once, even after its Share was deleted", async () => {
   const deps = await setUp();
-  fakeFetch(meta([reel("m1", "Heat")]));
-  await receiveMessages(deps);
+  fakeFetch({ "/v26.0/m1": from("Nathan") });
+  await receiveMessages([reel("m1", "Heat")], deps);
   const [share] = await deps.shares.all();
   await deps.shares.delete(share?.id ?? "");
-  await receiveMessages(deps);
+  await receiveMessages([reel("m1", "Heat")], deps);
   expect(await deps.shares.all()).toEqual([]);
 });
 
-test("the account's own messages are not read, nor is a stranger's conversation", async () => {
+test("a stranger's message is not read, nor one Meta names no sender for", async () => {
   const deps = await setUp();
-  fakeFetch(meta([reel("m1", "Heat", bot)])); // /v26.0/stranger would be an unexpected fetch
-  await receiveMessages(deps);
+  fakeFetch({ "/v26.0/m1": from("someone"), "/v26.0/m2": {} });
+  await receiveMessages([reel("m1", "Heat"), reel("m2", "Ronin")], deps);
   expect(await deps.shares.all()).toEqual([]);
 });
 
-test("Meta hiding the user's conversation says what to do, instead of nothing", async () => {
+test("a refused token throws, and the message is read once it works again", async () => {
   const deps = await setUp();
-  fakeFetch({ ...meta([]), "/v26.0/178/conversations": { data: [] } });
-  await expect(receiveMessages(deps)).rejects.toThrow("add @nathan as a tester");
-});
-
-test("Meta refusing a field of `shares`: they are asked without naming any", async () => {
-  const deps = await setUp();
-  const answers: Record<string, object> = meta([reel("m1", "Heat")]);
-  const refusal = { error: { code: 100, message: "(#100) Tried accessing nonexisting field" } };
-  const fetch = fakeFetch({});
-  fetch.mockImplementation((async (address: string) => {
-    const url = new URL(address);
-    if (url.searchParams.get("fields")?.includes("shares{")) {
-      return Response.json(refusal, { status: 400 });
-    }
-    return Response.json(answers[url.pathname]);
-  }) as unknown as typeof globalThis.fetch);
-
-  await receiveMessages(deps);
-
-  expect(await deps.shares.all()).toHaveLength(1);
-});
-
-test("a token that opens no account, or refused, says what to do", async () => {
-  const deps = await setUp();
-  fakeFetch({ "/v26.0/me/assigned_instagram_accounts": { data: [] } });
-  await expect(receiveMessages(deps)).rejects.toThrow("opens no Instagram account");
-  mock.restore();
   const fetch = fakeFetch({});
   fetch.mockImplementation((async () =>
     Response.json(
       { error: { code: 190, message: "expired" } },
       { status: 400 },
     )) as unknown as typeof globalThis.fetch);
-  await expect(receiveMessages(deps)).rejects.toThrow("make a new one");
+  await expect(receiveMessages([reel("m1", "Heat")], deps)).rejects.toThrow("make a new one");
+
+  mock.restore();
+  fakeFetch({ "/v26.0/m1": from("Nathan") });
+  await receiveMessages([reel("m1", "Heat")], deps);
+  expect(await deps.shares.all()).toHaveLength(1);
 });
 
-test("nothing is asked until both the token and the sender are set", async () => {
+test("nothing is read until both the token and the sender are set", async () => {
   const deps = await setUp();
   const fetch = fakeFetch({});
   await deps.settings.update({ instagram: { sender: "" } });
-  await receiveMessages(deps);
+  await receiveMessages([reel("m1", "Heat")], deps);
   expect(fetch).not.toHaveBeenCalled();
 });

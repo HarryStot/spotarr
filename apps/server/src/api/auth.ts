@@ -1,4 +1,4 @@
-import { timingSafeEqual } from "node:crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
 import type { MiddlewareHandler } from "hono";
 import { getCookie } from "hono/cookie";
 import { serialize } from "hono/utils/cookie";
@@ -47,6 +47,22 @@ export function requireSeerrToken(getToken: () => Promise<string>): MiddlewareHa
     const given = c.req.header("Authorization");
     if (!given || !sameSecret(given, await getToken())) {
       return c.json({ code: "unauthenticated", message: "missing or invalid Seerr token" }, 401);
+    }
+    await next();
+  };
+}
+
+// Meta signs what it sends to the Instagram webhook with the Meta app's secret,
+// over the exact bytes of the body. Without a secret everything is refused:
+// anyone could sign with an empty one.
+export function requireMetaSignature(getSecret: () => Promise<string>): MiddlewareHandler {
+  return async (c, next) => {
+    const secret = await getSecret();
+    const given = c.req.header("X-Hub-Signature-256");
+    const body = Buffer.from(await c.req.arrayBuffer());
+    const expected = `sha256=${createHmac("sha256", secret).update(body).digest("hex")}`;
+    if (!secret || !given || !sameSecret(given, expected)) {
+      return c.json({ code: "unauthenticated", message: "missing or invalid signature" }, 401);
     }
     await next();
   };

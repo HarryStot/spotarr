@@ -1,4 +1,4 @@
-import type { InstagramMessage } from "../../../integrations/instagram/client";
+import type { InstagramMessage } from "../types";
 
 // What to identify in a message: a link (with its caption, when Meta gives it),
 // a text, or a picture still to download.
@@ -7,26 +7,26 @@ export type MessageInput =
   | { text: string }
   | { pictureUrl: string };
 
+// Attachments with no picture nor video to look at.
+const UNREADABLE = ["audio", "file"];
+
 // A message holds one thing, usually: a shared reel or post, a picture, a video,
-// or words. Words are a link, or the title of a film. Empty when Meta gives
-// nothing to read (a like, a voice message, a reel of a private account).
+// or words. Words are a link, or the title of a film. Empty when there is
+// nothing to read (a like, a voice message).
 export function inputsOf(message: InstagramMessage): MessageInput[] {
   const inputs: MessageInput[] = [];
-  for (const share of message.shares?.data ?? []) {
-    // The post's page, or the address of its file: both can be read.
-    const url = share.url || share.link;
-    const text = share.description?.trim() || share.name?.trim() || undefined;
-    if (url && URL.canParse(url)) inputs.push({ url, text });
-    else if (text) inputs.push({ text });
+  for (const { type, payload } of message.attachments ?? []) {
+    if (UNREADABLE.includes(type)) continue;
+    // A reel's page, or the address of a file: both can be read.
+    const url = payload?.url;
+    const text = payload?.title?.trim() || undefined;
+    if (url && URL.canParse(url)) {
+      inputs.push(type === "image" ? { pictureUrl: url } : { url, text });
+    } else if (text) inputs.push({ text });
   }
-  for (const { image_data, video_data } of message.attachments?.data ?? []) {
-    if (image_data?.url) inputs.push({ pictureUrl: image_data.url });
-    else if (video_data?.url) inputs.push({ url: video_data.url });
-  }
-  // A share may repeat its link as the message's text.
   if (inputs.length > 0) return inputs;
 
-  const words = message.message?.trim();
+  const words = message.text?.trim();
   if (!words) return [];
   const url = words.match(/https?:\/\/[^\s<>"]+/i)?.[0];
   return [url && URL.canParse(url) ? { url } : { text: words }];

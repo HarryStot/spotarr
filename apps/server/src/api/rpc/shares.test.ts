@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { createApp } from "../../app";
 import { openDatabase } from "../../db";
 import { RuleRepository } from "../../domain/auto-add/repository";
+import { InstagramInbox } from "../../domain/instagram/repository";
 import { SettingsRepository } from "../../domain/settings/repository";
 import { ShareQueue } from "../../domain/shares/queue";
 import { ShareRepository } from "../../domain/shares/repository";
@@ -19,6 +20,7 @@ await new ShareQueue({
 }).start();
 const app = createApp({
   rules: new RuleRepository(db),
+  inbox: new InstagramInbox(db),
   apiToken: () => "t",
   settings,
   shares,

@@ -234,10 +234,13 @@ message SnugSettings {
 
 // An Instagram account of Spotarr's own: what the user sends it is identified.
 message InstagramSettings {
-  // A token of a Meta app that reads this account's messages. Empty: off.
+  // A token of the Meta app that receives this account's messages. Empty: off.
   optional string token = 1;
   // The user's own username: only their messages are read. Empty: off.
   optional string sender = 2;
+  // The Meta app's secret, which signs what Meta sends to /instagram/webhook.
+  // Empty: off, every message is refused.
+  optional string app_secret = 3;
 }
 
 // Refract, the tracker of movies and TV shows: https://getrefract.app.
@@ -328,6 +331,9 @@ message AccessSettings {
   // /seerr/webhook. Generated at first start, changed by RegenerateSeerrToken
   // only: ignored by UpdateSettings. Refused anywhere else.
   optional string seerr_token = 6;
+  // What Meta repeats once, when /instagram/webhook is entered in the Meta app.
+  // Generated at first start. Read-only: ignored by UpdateSettings.
+  optional string instagram_verify_token = 7;
 }
 
 message GetSettingsRequest {}

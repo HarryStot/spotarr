@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { createApp } from "../../app";
 import { openDatabase } from "../../db";
 import { RuleRepository } from "../../domain/auto-add/repository";
+import { InstagramInbox } from "../../domain/instagram/repository";
 import { SettingsRepository } from "../../domain/settings/repository";
 import { ShareRepository } from "../../domain/shares/repository";
 
@@ -11,6 +12,7 @@ const app = createApp({
   settings: new SettingsRepository(db),
   shares: new ShareRepository(db),
   rules: new RuleRepository(db),
+  inbox: new InstagramInbox(db),
 });
 const call = async (method: string, body: unknown) => {
   const res = await app.request(`/api/spotarr.v1.SpotarrService/${method}`, {
