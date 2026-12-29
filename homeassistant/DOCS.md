@@ -21,4 +21,13 @@ That folder holds your keys: whoever can open it can read them. They are in Home
 
 ## Instagram messages
 
-Meta needs an HTTPS address open to the internet, for `/instagram` and nothing else. With a Cloudflare tunnel, add a public hostname with the path `^/instagram/`, pointing to `http://<Home Assistant's address>:3838`. Then, in the Meta app, change the webhook's callback URL and the privacy policy URL to the new address.
+Meta needs an HTTPS address open to the internet. The app has its own Tailscale, which opens `/instagram` and nothing else. Without a sign-in, Spotarr works all the same, except for these messages.
+
+1. In the [Tailscale admin console](https://login.tailscale.com/admin/dns), turn on MagicDNS and HTTPS certificates.
+2. Open the app's **Log** tab and the `login.tailscale.com` link it shows, and sign in. Spotarr joins your network as `spotarr`.
+3. If the log then says Funnel is not enabled, open the link it gives. The app tries again every minute.
+4. The log ends with the public address, such as `https://spotarr.example.ts.net/instagram`.
+5. In the [machines list](https://login.tailscale.com/admin/machines), `spotarr` → ⋯ → Disable key expiry. Otherwise, the messages stop after some months, until you sign in again.
+6. In the Meta app, set the webhook's callback URL to that address followed by `/webhook`, and the privacy policy URL to that address followed by `/privacy`.
+
+The sign-in is kept across restarts, updates and backups.
