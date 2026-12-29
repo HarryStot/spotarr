@@ -41,6 +41,8 @@ A reel, a TikTok, a YouTube video, an article, a film's page on Letterboxd, Allo
 
 **On Umbrel**: add [Mathieu's community app store](https://github.com/mathieuletyrant/umbrel-community-app-store) and install Spotarr. Sign in with the default password umbrelOS shows: it is the API token.
 
+**On Home Assistant** (OS or Supervised): Settings → Apps → App store → ⋮ → Repositories, add `https://github.com/HarryStot/spotarr#instagram-dm`, then install Spotarr. Its Documentation tab has the rest, with how to bring your data from another Spotarr.
+
 **With Docker Compose**:
 
 ```yaml

@@ -1,0 +1,25 @@
+# Spotarr as a Home Assistant app: https://contributors.home-assistant.io/apps/reference/configuration/
+name: Spotarr
+slug: spotarr
+description: Share a reel from your phone, find the movie or TV show in it
+url: https://github.com/HarryStot/spotarr
+# Also the image's tag. Raise it to release: Home Assistant only offers an update when it changes.
+version: "2026.12.1"
+image: ghcr.io/harrystot/spotarr
+arch:
+  - aarch64
+  - amd64
+# 3838, as on Umbrel: other apps often take 3000.
+ports:
+  3000/tcp: 3838
+ports_description:
+  3000/tcp: Web UI and API
+webui: http://[HOST]:[PORT:3000]
+watchdog: http://[HOST]:[PORT:3000]/health
+# The data goes in the app's own folder, which file sharing apps can open, to bring a database from elsewhere.
+map:
+  - app_config:rw
+environment:
+  DATA_DIR: /config
+# Stopped during a backup, so the database is never copied half written.
+backup: cold

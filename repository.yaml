@@ -1,0 +1,4 @@
+# Lets Home Assistant read this repository as an app repository.
+name: Spotarr
+url: https://github.com/HarryStot/spotarr
+maintainer: HarryStot

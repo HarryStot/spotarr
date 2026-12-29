@@ -1,5 +1,6 @@
 # For a fork: every push to these branches is checked, then built as
-# ghcr.io/<owner>/spotarr:<branch>, for amd64 and arm64.
+# ghcr.io/<owner>/spotarr:<branch>, for amd64 and arm64. Home Assistant asks for
+# the version in homeassistant/config.yaml, so instagram-dm gets that tag too.
 name: fork image
 
 on:
@@ -41,12 +42,16 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - id: homeassistant
+        run: echo "version=$(yq .version homeassistant/config.yaml)" >> "$GITHUB_OUTPUT"
       # Lowercases the owner's name, as ghcr.io wants it.
       - id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ghcr.io/${{ github.repository }}
-          tags: type=raw,value=${{ github.ref_name }}
+          tags: |
+            type=raw,value=${{ github.ref_name }}
+            type=raw,value=${{ steps.homeassistant.outputs.version }},enable=${{ github.ref_name == 'instagram-dm' }}
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
