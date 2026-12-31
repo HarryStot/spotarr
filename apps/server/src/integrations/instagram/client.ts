@@ -60,6 +60,10 @@ export async function senderOf(
   return message.from ?? undefined;
 }
 
+// A button under a message: a tap sends its title as the user's answer, with the
+// payload. 20 characters at most, phones only.
+export type QuickReply = { title: string; payload: string };
+
 // Writes to someone who wrote first, and gives the message's id. Meta allows it for 24 hours after their last
 // message, up to 1000 bytes. It cannot quote their message: Meta refuses
 // `reply_to` with the ids its webhook gives ("Message ID is invalid", 2026-12-31).
@@ -67,9 +71,13 @@ export async function sendMessage(
   config: InstagramConfig,
   recipientId: string,
   text: string,
+  buttons: QuickReply[] = [],
 ): Promise<string> {
   const account = await instagramAccount(config);
-  const body = { recipient: { id: recipientId }, message: { text } };
+  // Left out when there is none: Meta refuses an empty list.
+  const quick_replies =
+    buttons.length > 0 ? buttons.map((b) => ({ content_type: "text", ...b })) : undefined;
+  const body = { recipient: { id: recipientId }, message: { text, quick_replies } };
   const sent = await call(config, "POST", `/${account.id}/messages`, {}, body);
   return Sent.parse(sent).message_id;
 }

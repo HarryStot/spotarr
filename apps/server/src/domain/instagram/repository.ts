@@ -9,7 +9,8 @@ export type WaitingMessage = { messageId: string; recipientId: string };
 // The titles a reply showed, in its order.
 const ListedTitlesSchema = z.array(CandidateSchema.pick({ tmdbId: true, type: true, title: true }));
 export type ListedTitle = z.infer<typeof ListedTitlesSchema>[number];
-export type TitleList = { shareId: string; titles: ListedTitle[] };
+// `messageId` is the user's message the reply answered.
+export type TitleList = { messageId: string; shareId: string; titles: ListedTitle[] };
 
 // The Instagram messages already read, since Meta may send one twice, and those
 // waiting for a reply. And the titles of each reply, for what the user answers.
@@ -51,7 +52,7 @@ export class InstagramInbox {
     return rows.map((row) => ({ messageId: row.message_id, recipientId: row.recipient_id }));
   }
 
-  async addList(messageId: string, replyId: string, { shareId, titles }: TitleList): Promise<void> {
+  async addList(replyId: string, { messageId, shareId, titles }: TitleList): Promise<void> {
     await this.db
       .insertInto("instagram_lists")
       .values({
@@ -65,7 +66,7 @@ export class InstagramInbox {
 
   // The titles of the last reply, or of the message quoted: the user's or its reply.
   async findList(quotedId?: string): Promise<TitleList | undefined> {
-    let query = this.db.selectFrom("instagram_lists").select(["share_id", "titles"]);
+    let query = this.db.selectFrom("instagram_lists").select(["message_id", "share_id", "titles"]);
     if (quotedId) {
       query = query.where((eb) =>
         eb.or([eb("message_id", "=", quotedId), eb("reply_id", "=", quotedId)]),
@@ -73,6 +74,10 @@ export class InstagramInbox {
     }
     const row = await query.orderBy("id", "desc").limit(1).executeTakeFirst();
     if (!row) return undefined;
-    return { shareId: row.share_id, titles: ListedTitlesSchema.parse(JSON.parse(row.titles)) };
+    return {
+      messageId: row.message_id,
+      shareId: row.share_id,
+      titles: ListedTitlesSchema.parse(JSON.parse(row.titles)),
+    };
   }
 }

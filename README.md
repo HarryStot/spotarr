@@ -110,7 +110,7 @@ A newly installed app can take a minute to show up in the share sheet. A text wi
 
 ## 📨 Send reels by Instagram message
 
-Spotarr can have an Instagram account of its own: send it a reel, like to a friend, and it answers with the titles, where to watch them and what you already have. With Refract set, answer `add 2`, `add all` or `watched 1` to update it; quote a list to answer an older one. Meta sends each message to Spotarr, signed, so one address of Spotarr must be open to the internet. Only your own messages are read. The phone's share menu does the same without any of this.
+Spotarr can have an Instagram account of its own: send it a reel, like to a friend, and it answers with the titles, where to watch them and what you already have. With Refract set, buttons under the reply update it, and so does answering `add 2`, `add all` or `watched 1`; quote a list to answer an older one. Meta sends each message to Spotarr, signed, so one address of Spotarr must be open to the internet. Only your own messages are read. The phone's share menu does the same without any of this.
 
 1. Create a second Instagram account and make it professional (Creator or Business). In its settings: Messages and story replies → Message controls → Connected tools → Allow access to messages.
 2. On [developers.facebook.com](https://developers.facebook.com/apps), create an app with the use case "Manage messaging & content on Instagram", in your business portfolio.

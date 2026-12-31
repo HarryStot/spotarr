@@ -44,7 +44,9 @@ export async function receiveMessages(
     if (command) {
       // Before, not after: Meta may send it again while Refract is slow.
       await inbox.add(message.mid);
-      const about = { recipientId: sender.id, quotedId: message.reply_to?.mid ?? undefined };
+      // A button says which list it was under, as a quote does.
+      const quotedId = message.quick_reply?.payload ?? message.reply_to?.mid ?? undefined;
+      const about = { recipientId: sender.id, quotedId };
       await answerCommand(command, about, { shares, settings, inbox, refract });
       continue;
     }

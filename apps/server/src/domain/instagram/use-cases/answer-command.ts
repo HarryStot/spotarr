@@ -3,10 +3,11 @@ import { log } from "../../../log";
 import type { RefractLibrary } from "../../refract/library";
 import { addToRefract } from "../../refract/use-cases/add-to-refract";
 import { markWatched } from "../../refract/use-cases/mark-watched";
-import { instagramConfigFrom } from "../../settings/adapters";
+import { instagramConfigFrom, refractConfigFrom } from "../../settings/adapters";
 import type { SettingsRepository } from "../../settings/repository";
 import type { ShareRepository } from "../../shares/repository";
 import type { InstagramInbox, ListedTitle, TitleList } from "../repository";
+import { buttonsFor } from "../rules/buttons";
 import type { Command } from "../rules/command";
 
 type Deps = {
@@ -17,7 +18,8 @@ type Deps = {
 };
 
 // Does what the user asks about a reply's titles, on Refract, then says what was
-// done. The reply is the one quoted, or the last one. Never throws, so that Meta
+// done, with buttons for what is left. The reply is the one quoted, or the last
+// one. Never throws, so that Meta
 // does not send the command again.
 export async function answerCommand(
   command: Command,
@@ -28,10 +30,22 @@ export async function answerCommand(
     const config = instagramConfigFrom(await deps.settings.get());
     if (!config) return;
     const list = await deps.inbox.findList(quotedId);
-    await sendMessage(config, recipientId, await answerTo(command, list, quotedId, deps));
+    const answer = await answerTo(command, list, quotedId, deps);
+    const buttons = list ? await buttonsLeft(list, deps) : [];
+    await sendMessage(config, recipientId, answer, buttons);
   } catch (error) {
     log({ step: "instagram", command: command.verb, error: String(error) });
   }
+}
+
+// What can still be changed for this list, now. Nothing while Refract is not set.
+async function buttonsLeft(list: TitleList, { settings, refract }: Deps) {
+  if (!refractConfigFrom(await settings.get())) return [];
+  const onRefract = await refract.titlesOrNone();
+  const statuses = list.titles.map(
+    ({ tmdbId, type }) => onRefract.find((t) => t.tmdbId === tmdbId && t.type === type)?.status,
+  );
+  return buttonsFor(statuses).map((title) => ({ title, payload: list.messageId }));
 }
 
 async function answerTo(

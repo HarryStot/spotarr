@@ -34,6 +34,9 @@ async function chat(...reels: Candidate[][]) {
   });
 
   const replies: string[] = [];
+  // Under the last reply, and the message they are about.
+  let buttons: { title: string; payload: string }[] = [];
+  const onRefract = new Map<number, string>([[3, "planned"]]);
   const changes: string[] = [];
   fakeFetch({}).mockImplementation((async (input: string, init?: RequestInit) => {
     const { pathname } = new URL(input);
@@ -41,14 +44,21 @@ async function chat(...reels: Candidate[][]) {
       return Response.json({ data: [{ id: "17", username: "spotarr" }] });
     }
     if (pathname === "/v26.0/17/messages") {
-      replies.push(JSON.parse(String(init?.body)).message.text);
+      const { message } = JSON.parse(String(init?.body));
+      replies.push(message.text);
+      buttons = message.quick_replies ?? [];
       return Response.json({ message_id: `r${replies.length}` });
     }
     if (pathname.startsWith("/v26.0/")) {
       return Response.json({ from: { id: "900", username: "nathan" } });
     }
     if (pathname === "/v1/library") {
-      return Response.json({ data: [], next_cursor: null, has_more: false });
+      const data = [...onRefract].map(([tmdb, status]) => ({
+        type: "movie",
+        ids: { tmdb },
+        status,
+      }));
+      return Response.json({ data, next_cursor: null, has_more: false });
     }
     if (pathname.startsWith("/v1/search/tmdb/")) {
       return Response.json({ data: [{ ids: { refract: `id${pathname.split("/").at(-1)}` } }] });
@@ -58,6 +68,10 @@ async function chat(...reels: Candidate[][]) {
     if (pathname === "/v1/watchlist/id3") {
       return Response.json({ code: "IN_LIBRARY" }, { status: 409 });
     }
+    onRefract.set(
+      Number(pathname.slice(-1)),
+      pathname.includes("library") ? "completed" : "planned",
+    );
     return Response.json({}, { status: 201 });
   }) as unknown as typeof globalThis.fetch);
 
@@ -76,7 +90,14 @@ async function chat(...reels: Candidate[][]) {
     await receiveMessages([{ mid: `said${++sent}`, text, reply_to }], deps);
     return replies.at(-1);
   };
-  return { say, changes, replies, shares };
+  const tap = async (title: string) => {
+    const button = buttons.find((b) => b.title === title);
+    if (!button) throw new Error(`no button ${title}`);
+    const quick_reply = { payload: button.payload };
+    await receiveMessages([{ mid: `said${++sent}`, text: title, quick_reply }], deps);
+    return replies.at(-1);
+  };
+  return { say, tap, buttons: () => buttons.map((b) => b.title), changes, shares };
 }
 
 test("add and watched change the single title of the last reply", async () => {
@@ -128,4 +149,20 @@ test("a deleted Share's title is not added, nor one of an older list", async () 
 test("a command before any reel says what to do", async () => {
   const { say } = await chat();
   expect(await say("add")).toBe("Send me a reel first.");
+});
+
+test("buttons do the same, and offer what is left each time", async () => {
+  const { tap, buttons } = await chat([heat, ronin, alien]);
+  expect(buttons()).toEqual(["Add 1", "Add 2", "Add all", "Watched 1", "Watched 2", "Watched 3"]);
+  expect(await tap("Add 2")).toBe("Added to your list: Ronin");
+  expect(buttons()).toEqual(["Add 1", "Watched 1", "Watched 2", "Watched 3"]);
+  expect(await tap("Watched 3")).toBe("Marked as watched: Alien");
+  expect(buttons()).toEqual(["Add 1", "Watched 1", "Watched 2"]);
+});
+
+test("a button is about its own list, even after a newer one", async () => {
+  const { say, tap, changes } = await chat([heat], [ronin]);
+  await say("add", "r1");
+  expect(await tap("Watched")).toBe("Marked as watched: Heat");
+  expect(changes).toEqual(["PUT /v1/watchlist/id1", "PUT /v1/library/id1"]);
 });

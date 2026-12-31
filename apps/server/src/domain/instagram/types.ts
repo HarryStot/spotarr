@@ -10,6 +10,8 @@ const InstagramMessageSchema = z.object({
   text: z.string().nullish(),
   // The message this one answers, when the user quotes it.
   reply_to: z.object({ mid: z.string().nullish() }).nullish(),
+  // A button tapped under a reply: `text` is its title.
+  quick_reply: z.object({ payload: z.string().nullish() }).nullish(),
   attachments: z
     .array(
       z.object({

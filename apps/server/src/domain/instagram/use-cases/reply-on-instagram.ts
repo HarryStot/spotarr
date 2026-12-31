@@ -7,6 +7,7 @@ import type { ShareRepository } from "../../shares/repository";
 import type { Candidate, Share } from "../../shares/types";
 import { listWatchLinks } from "../../streaming/use-cases/list-watch-links";
 import type { InstagramInbox } from "../repository";
+import { buttonsFor } from "../rules/buttons";
 import { type ReplyTitle, replyText } from "../rules/reply-text";
 
 type Deps = { shares: ShareRepository; settings: SettingsRepository; inbox: InstagramInbox };
@@ -27,10 +28,14 @@ export async function replyOnInstagram(
     const waiting = await inbox.takeWaiting(shareId);
     if (waiting.length === 0) return;
     const hasRefract = refractConfigFrom(await settings.get()) !== undefined;
-    const { text, shown } = replyText(share, await titlesOf(share, settings), hasRefract);
+    const titles = await titlesOf(share, settings);
+    const { text, shown } = replyText(share, titles);
+    const statuses = titles.slice(0, shown.length).map((title) => title.refractStatus);
+    const buttons = hasRefract ? buttonsFor(statuses) : [];
     for (const { messageId, recipientId } of waiting) {
-      const replyId = await sendMessage(config, recipientId, text);
-      await inbox.addList(messageId, replyId, { shareId, titles: shown });
+      const quickReplies = buttons.map((title) => ({ title, payload: messageId }));
+      const replyId = await sendMessage(config, recipientId, text, quickReplies);
+      await inbox.addList(replyId, { messageId, shareId, titles: shown });
     }
     log({ shareId, step: "instagram", replied: waiting.length });
   } catch (error) {
