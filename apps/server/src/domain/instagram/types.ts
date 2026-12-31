@@ -5,6 +5,8 @@ import { z } from "zod";
 // Meta documents little of it: every field may be missing.
 const InstagramMessageSchema = z.object({
   mid: z.string(),
+  // Spotarr's own replies come back through the webhook, marked so.
+  is_echo: z.boolean().nullish(),
   text: z.string().nullish(),
   attachments: z
     .array(

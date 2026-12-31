@@ -11,7 +11,7 @@ export function InstagramSection({ form }: { form: Form }) {
       icon={<MessageCircle aria-hidden className="size-5" />}
       title="Instagram"
       description="Send reels by message to an account of Spotarr's own. Optional."
-      info="A reel, a post, a picture or a title sent to that account is identified. Only your own messages are read. The README says how to set up the Meta app."
+      info="A reel, a post, a picture or a title sent to that account is identified, and answered there with the titles found. Only your own messages are read. The README says how to set up the Meta app."
       action={<ConnectionState name="Instagram" />}
     >
       <TextField

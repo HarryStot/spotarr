@@ -15,6 +15,7 @@ await new ShareQueue({
   shares,
   settings,
   rules: new RuleRepository(db),
+  inbox: new InstagramInbox(db),
   identify: identifyNothing,
   idleMs: 5,
 }).start();

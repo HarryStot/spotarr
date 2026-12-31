@@ -3,6 +3,8 @@ import { log } from "../../log";
 import type { RuleRepository } from "../auto-add/repository";
 import { endIdentification } from "../identification/use-cases/end-identification";
 import { startIdentification } from "../identification/use-cases/start-identification";
+import type { InstagramInbox } from "../instagram/repository";
+import { replyOnInstagram } from "../instagram/use-cases/reply-on-instagram";
 import type { SettingsRepository } from "../settings/repository";
 import type { ShareRepository } from "./repository";
 import type { IdentificationResult, RetryRequest, ShareInput } from "./types";
@@ -20,13 +22,15 @@ export type Identify = (
 // identify it, start over; with nothing waiting, look again a second later.
 //
 // A Share's whole lifecycle happens here: claimed, identified, finished or
-// failed, then ended (auto add). When the LLM's limit is reached, everything
-// waits for its end (see ShareRepository.pause). When it takes too long, that Share
-// alone is tried again later (see ShareRepository.retryLater).
+// failed, then ended (auto add, and the reply on Instagram). When the LLM's
+// limit is reached, everything waits for its end (see ShareRepository.pause).
+// When it takes too long, that Share alone is tried again later (see
+// ShareRepository.retryLater).
 export class ShareQueue {
   private readonly shares: ShareRepository;
   private readonly settings: SettingsRepository;
   private readonly rules: RuleRepository;
+  private readonly inbox: InstagramInbox;
   private readonly identify: Identify;
   private readonly idleMs: number;
 
@@ -35,6 +39,8 @@ export class ShareQueue {
     settings: SettingsRepository;
     // Auto add's Rules, read when an Identification ends.
     rules: RuleRepository;
+    // The Instagram messages to answer when an Identification ends.
+    inbox: InstagramInbox;
     // The Identification itself. Tests replace it, so no LLM is called.
     identify?: Identify;
     // How long a worker waits when nothing is queued. Tests shorten it.
@@ -43,6 +49,7 @@ export class ShareQueue {
     this.shares = deps.shares;
     this.settings = deps.settings;
     this.rules = deps.rules;
+    this.inbox = deps.inbox;
     this.identify =
       deps.identify ??
       ((shareId, input, retry) => startIdentification(shareId, input, retry, deps.settings));
@@ -103,5 +110,7 @@ export class ShareQueue {
     await endIdentification(id, deps).catch((error) =>
       log({ shareId: id, step: "ended", error: String(error) }),
     );
+    // After auto add, so the reply says what it did.
+    await replyOnInstagram(id, { ...deps, inbox: this.inbox });
   }
 }

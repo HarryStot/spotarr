@@ -10,7 +10,9 @@ export type InstagramAccount = { id: string; username: string };
 const API = "https://graph.facebook.com/v26.0";
 
 const Accounts = z.object({ data: z.array(z.object({ id: z.string(), username: z.string() })) });
-const Sender = z.object({ from: z.object({ username: z.string().nullish() }).nullish() });
+const Message = z.object({
+  from: z.object({ id: z.string(), username: z.string().nullish() }).nullish(),
+});
 const Refusal = z.object({ error: z.object({ message: z.string(), code: z.number() }) });
 
 // The Instagram account the token was made for.
@@ -39,15 +41,36 @@ export async function subscribeToMessages(
   await call(config, "POST", `/${account.id}/subscribed_apps`, query);
 }
 
-// The username of who wrote a message: the webhook only gives a number, which
-// Meta makes up for each account. Undefined when Meta does not say.
+// Who wrote a message: the username, which the webhook does not give, and the
+// number Meta makes up for them, to answer. Undefined when Meta does not say.
 export async function senderOf(
   config: InstagramConfig,
   messageId: string,
-): Promise<string | undefined> {
+): Promise<{ id: string; username?: string | null } | undefined> {
   const path = `/${encodeURIComponent(messageId)}`;
-  const message = Sender.parse(await call(config, "GET", path, { fields: "from" }));
-  return message.from?.username ?? undefined;
+  const message = Message.parse(await call(config, "GET", path, { fields: "from" }));
+  return message.from ?? undefined;
+}
+
+// Answers a message, quoting it. Meta allows it for 24 hours after the user's
+// last message, up to 1000 bytes.
+export async function sendReply(
+  config: InstagramConfig,
+  { messageId, recipientId }: { messageId: string; recipientId: string },
+  text: string,
+): Promise<void> {
+  const account = await instagramAccount(config);
+  await call(
+    config,
+    "POST",
+    `/${account.id}/messages`,
+    {},
+    {
+      recipient: { id: recipientId },
+      message: { text },
+      reply_to: { mid: messageId },
+    },
+  );
 }
 
 async function call(
@@ -55,18 +78,23 @@ async function call(
   method: "GET" | "POST",
   path: string,
   query: Record<string, string>,
+  body?: object,
 ): Promise<unknown> {
   const res = await fetch(`${API}${path}?${new URLSearchParams(query)}`, {
     method,
-    headers: { Authorization: `Bearer ${token}` },
+    headers: {
+      Authorization: `Bearer ${token}`,
+      ...(body && { "Content-Type": "application/json" }),
+    },
+    body: body && JSON.stringify(body),
     signal: AbortSignal.timeout(20_000),
   }).catch((error) => {
     throw new SpotarrError("unavailable", `Instagram could not be reached: ${String(error)}`);
   });
-  const body = await res.json().catch(() => undefined);
-  if (res.ok) return body;
+  const answer = await res.json().catch(() => undefined);
+  if (res.ok) return answer;
 
-  const refusal = Refusal.safeParse(body).data?.error;
+  const refusal = Refusal.safeParse(answer).data?.error;
   if (refusal?.code === 190) {
     throw new SpotarrError("unavailable", "Meta refused the token: make a new one");
   }

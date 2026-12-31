@@ -42,6 +42,12 @@ export interface InstagramMessages {
   id: string;
 }
 
+export interface InstagramReplies {
+  message_id: string;
+  recipient_id: string;
+  share_id: string;
+}
+
 export interface LlmPause {
   id: Generated<number>;
   pauses: number;
@@ -82,6 +88,7 @@ export interface DB {
   auto_add_rules: AutoAddRules;
   frames: Frames;
   instagram_messages: InstagramMessages;
+  instagram_replies: InstagramReplies;
   llm_pause: LlmPause;
   settings: Settings;
   shares: Shares;

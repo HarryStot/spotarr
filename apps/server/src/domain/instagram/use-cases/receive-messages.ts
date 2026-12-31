@@ -10,12 +10,14 @@ import { createShare } from "../../shares/use-cases/create-share";
 import type { InstagramInbox } from "../repository";
 import { inputsOf, type MessageInput } from "../rules/inputs-of";
 import type { InstagramMessage } from "../types";
+import { replyOnInstagram } from "./reply-on-instagram";
 
 type Deps = { shares: ShareRepository; settings: SettingsRepository; inbox: InstagramInbox };
 
 // Makes a Share of each message the user sent to Spotarr's Instagram account.
 // Only the user's own: anyone can write to an Instagram account, and each Share
-// costs a call to the LLM. Throws when Meta cannot say who wrote.
+// costs a call to the LLM. Each is answered once its Share is identified, now
+// when the same reel already was. Throws when Meta cannot say who wrote.
 export async function receiveMessages(
   messages: InstagramMessage[],
   { shares, settings, inbox }: Deps,
@@ -25,20 +27,24 @@ export async function receiveMessages(
   if (!config) return;
 
   for (const message of messages) {
-    if (await inbox.has(message.mid)) continue;
-    const username = await senderOf(config, message.mid);
-    if (username?.toLowerCase() !== current.instagram.sender.toLowerCase()) continue;
+    if (message.is_echo || (await inbox.has(message.mid))) continue;
+    const sender = await senderOf(config, message.mid);
+    if (sender?.username?.toLowerCase() !== current.instagram.sender.toLowerCase()) continue;
 
     const inputs = inputsOf(message);
     // What came, not what it holds: enough to understand a new shape.
     if (inputs.length === 0) log({ step: "instagram", unreadable: typesOf(message) });
+    const shareIds: string[] = [];
     for (const input of inputs) {
       const shareInput = await toShareInput(input);
       if (!shareInput) continue;
       const shareId = await createShare(shareInput, shares, settings);
       log({ shareId, step: "instagram", received: Object.keys(input) });
+      await inbox.addWaiting({ messageId: message.mid, recipientId: sender.id }, shareId);
+      shareIds.push(shareId);
     }
     await inbox.add(message.mid);
+    for (const shareId of shareIds) await replyOnInstagram(shareId, { shares, settings, inbox });
   }
 }
 

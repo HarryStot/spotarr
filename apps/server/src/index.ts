@@ -41,7 +41,7 @@ await ensureSeerrToken(settings);
 await ensureInstagramVerifyToken(settings);
 
 // ── 3. Background: workers identify ─────────────────────────────────
-await new ShareQueue({ shares, settings, rules }).start();
+await new ShareQueue({ shares, settings, rules, inbox }).start();
 // Not awaited: Spotarr answers while older Shares get their TMDB details.
 const today = new Date().toISOString().slice(0, 10);
 fillMissingDetails(shares, tmdbFrom(await settings.get()), today)

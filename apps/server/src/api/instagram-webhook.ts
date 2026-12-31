@@ -55,7 +55,7 @@ const PRIVACY = `<!doctype html>
 <h2>What it receives</h2>
 <p>The messages sent to that Instagram account: the sender's Instagram username, the message's text, and the shared reel, post or picture.</p>
 <h2>What it does with them</h2>
-<p>Only the owner's own messages are used; the others are ignored and not kept. What the owner shared (the video or picture, its caption and its public comments) is sent to the AI service the owner chose, to name the film or show, and the titles found are looked up on TMDB. Nothing is sold, and nothing is used for advertising.</p>
+<p>Only the owner's own messages are used, and answered with the titles found; the others are ignored and not kept. What the owner shared (the video or picture, its caption and its public comments) is sent to the AI service the owner chose, to name the film or show, and the titles found are looked up on TMDB. Nothing is sold, and nothing is used for advertising.</p>
 <h2>What is kept</h2>
 <p>The list of links shared and titles found stays on the owner's computer until the owner deletes it.</p>
 <h2>Deleting your data</h2>

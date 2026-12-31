@@ -77,7 +77,7 @@ test("Meta gets its challenge back with the right verify token only", async () =
 });
 
 test("a reel signed by Meta becomes a Share", async () => {
-  fakeFetch({ "/v26.0/m1": { from: { username: "nathan" } } });
+  fakeFetch({ "/v26.0/m1": { from: { id: "900", username: "nathan" } } });
   expect((await post(JSON.stringify(event), "app-secret")).status).toBe(200);
   expect(await shares.all()).toMatchObject([{ input: { url, text: "Heat" } }]);
 });

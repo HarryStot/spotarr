@@ -1,7 +1,9 @@
 import { afterEach, expect, mock, spyOn, test } from "bun:test";
 import { openDatabase } from "../../db";
 import { QuotaError, SpotarrError } from "../../errors";
+import { fakeFetch } from "../../testing/fake-fetch";
 import { RuleRepository } from "../auto-add/repository";
+import { InstagramInbox } from "../instagram/repository";
 import { SettingsRepository } from "../settings/repository";
 import { type Identify, ShareQueue } from "./queue";
 import { ShareRepository } from "./repository";
@@ -24,8 +26,9 @@ async function setUp(identify: Identify) {
   const shares = new ShareRepository(db);
   const settings = new SettingsRepository(db);
   const rules = new RuleRepository(db);
-  const queue = new ShareQueue({ shares, settings, rules, identify, idleMs: 5 });
-  return { shares, settings, queue };
+  const inbox = new InstagramInbox(db);
+  const queue = new ShareQueue({ shares, settings, rules, inbox, identify, idleMs: 5 });
+  return { shares, settings, inbox, queue };
 }
 
 test("at most `concurrency` Identifications run at once, and all of them finish", async () => {
@@ -171,4 +174,18 @@ test("a Share that took too long waits alone, and is given up after three more t
   await shares.requeue(slow);
   await until(async () => (await shares.get(slow))?.identification.waitingUntil !== undefined);
   expect(calls).toBe(5);
+});
+
+test("the Instagram message a Share came from is answered when it ends", async () => {
+  const { shares, settings, inbox, queue } = await setUp(async () => noMatch);
+  await settings.update({ instagram: { token: "EAAtest", sender: "nathan" } });
+  const fetch = fakeFetch({
+    "/v26.0/me/assigned_instagram_accounts": { data: [{ id: "17", username: "spotarr" }] },
+    "/v26.0/17/messages": {},
+  });
+  const id = await shares.create({ text: "x" }, "text");
+  await inbox.addWaiting({ messageId: "m1", recipientId: "900" }, id);
+  await queue.start();
+  await until(async () => fetch.mock.calls.length === 2);
+  expect(await inbox.takeWaiting(id)).toEqual([]);
 });
