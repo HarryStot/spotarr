@@ -62,7 +62,7 @@ async function answerTo(
 
   // Several titles and no number: asking is safer than taking them all.
   if (which === undefined && titles.length > 1) {
-    return `Which ones? Answer "${verb} 1 2" or "${verb} all".`;
+    return `🤔 Which ones? Answer "${verb} 1 2" or "${verb} all".`;
   }
   const numbers = Array.isArray(which) ? which : titles.map((_, i) => i + 1);
   const chosen: ListedTitle[] = [];
@@ -94,9 +94,9 @@ async function addAll(titles: ListedTitle[], shareId: string, deps: Deps): Promi
     }
   }
   return linesOf([
-    ["Added to your list", added],
-    ["Already on Refract", known],
-    [`Not added (${reason})`, failed],
+    ["🔖 Added to your list", added],
+    ["👌 Already on Refract", known],
+    [`⚠️ Not added (${reason})`, failed],
   ]);
 }
 
@@ -114,12 +114,12 @@ async function markAll(titles: ListedTitle[], { settings }: Deps): Promise<strin
     }
   }
   return linesOf([
-    ["Marked as watched", watched],
-    [`Not marked (${reason})`, failed],
+    ["✅ Marked as watched", watched],
+    [`⚠️ Not marked (${reason})`, failed],
   ]);
 }
 
-// "Added to your list: Heat, Ronin", one line per outcome that happened.
+// "🔖 Added to your list: Heat, Ronin", one line per outcome that happened.
 function linesOf(outcomes: [string, string[]][]): string {
   return outcomes
     .filter(([, titles]) => titles.length > 0)

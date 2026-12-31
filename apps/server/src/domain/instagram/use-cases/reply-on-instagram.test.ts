@@ -67,7 +67,7 @@ test("a reel is answered once, when its Identification ended", async () => {
   await finish(deps, id);
   await replyOnInstagram(id, deps);
   await replyOnInstagram(id, deps);
-  expect(sent(fetch)).toEqual([{ recipient: { id: "900" }, message: { text: "Heat (1995)" } }]);
+  expect(sent(fetch)).toEqual([{ recipient: { id: "900" }, message: { text: "🎬 Heat (1995)" } }]);
 });
 
 test("a reel already identified is answered at once", async () => {

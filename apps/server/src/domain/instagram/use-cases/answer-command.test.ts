@@ -102,8 +102,8 @@ async function chat(...reels: Candidate[][]) {
 
 test("add and watched change the single title of the last reply", async () => {
   const { say, changes, shares } = await chat([ronin], [heat]);
-  expect(await say("Add")).toBe("Added to your list: Heat");
-  expect(await say("watched")).toBe("Marked as watched: Heat");
+  expect(await say("Add")).toBe("🔖 Added to your list: Heat");
+  expect(await say("watched")).toBe("✅ Marked as watched: Heat");
   expect(changes).toEqual(["PUT /v1/watchlist/id1", "PUT /v1/library/id1"]);
   // A command is no Share.
   expect(await shares.all()).toHaveLength(2);
@@ -111,14 +111,16 @@ test("add and watched change the single title of the last reply", async () => {
 
 test("numbers choose among several titles, all takes them all", async () => {
   const { say, changes } = await chat([heat, ronin, alien]);
-  expect(await say("watched 2")).toBe("Marked as watched: Ronin");
-  expect(await say("add all")).toBe("Added to your list: Heat, Ronin\nAlready on Refract: Alien");
+  expect(await say("watched 2")).toBe("✅ Marked as watched: Ronin");
+  expect(await say("add all")).toBe(
+    "🔖 Added to your list: Heat, Ronin\n👌 Already on Refract: Alien",
+  );
   expect(changes).toHaveLength(4);
 });
 
 test("nothing changes without a number, or with a wrong one", async () => {
   const { say, changes } = await chat([heat, ronin]);
-  expect(await say("add")).toBe('Which ones? Answer "add 1 2" or "add all".');
+  expect(await say("add")).toBe('🤔 Which ones? Answer "add 1 2" or "add all".');
   expect(await say("add 1 5")).toBe("There is no number 5: nothing was changed.");
   expect(await say("add 0")).toContain("nothing was changed");
   expect(changes).toEqual([]);
@@ -126,8 +128,8 @@ test("nothing changes without a number, or with a wrong one", async () => {
 
 test("a quoted reel or reply chooses its titles, an unknown one changes nothing", async () => {
   const { say, changes } = await chat([heat], [ronin]);
-  expect(await say("add", "r1")).toBe("Added to your list: Heat");
-  expect(await say("watched", "m1")).toBe("Marked as watched: Heat");
+  expect(await say("add", "r1")).toBe("🔖 Added to your list: Heat");
+  expect(await say("watched", "m1")).toBe("✅ Marked as watched: Heat");
   expect(await say("add", "other")).toContain("no titles for that message");
   expect(changes).toHaveLength(2);
 });
@@ -142,7 +144,7 @@ test("a deleted Share's title is not added, nor one of an older list", async () 
   const { say, changes, shares } = await chat([heat], [ronin]);
   const [latest] = await shares.all();
   await shares.delete(latest?.id ?? "");
-  expect(await say("add")).toStartWith("Not added (");
+  expect(await say("add")).toStartWith("⚠️ Not added (");
   expect(changes).toEqual([]);
 });
 
@@ -154,15 +156,15 @@ test("a command before any reel says what to do", async () => {
 test("buttons do the same, and offer what is left each time", async () => {
   const { tap, buttons } = await chat([heat, ronin, alien]);
   expect(buttons()).toEqual(["Add 1", "Add 2", "Add all", "Watched 1", "Watched 2", "Watched 3"]);
-  expect(await tap("Add 2")).toBe("Added to your list: Ronin");
+  expect(await tap("Add 2")).toBe("🔖 Added to your list: Ronin");
   expect(buttons()).toEqual(["Add 1", "Watched 1", "Watched 2", "Watched 3"]);
-  expect(await tap("Watched 3")).toBe("Marked as watched: Alien");
+  expect(await tap("Watched 3")).toBe("✅ Marked as watched: Alien");
   expect(buttons()).toEqual(["Add 1", "Watched 1", "Watched 2"]);
 });
 
 test("a button is about its own list, even after a newer one", async () => {
   const { say, tap, changes } = await chat([heat], [ronin]);
   await say("add", "r1");
-  expect(await tap("Watched")).toBe("Marked as watched: Heat");
+  expect(await tap("Watched")).toBe("✅ Marked as watched: Heat");
   expect(changes).toEqual(["PUT /v1/watchlist/id1", "PUT /v1/library/id1"]);
 });
