@@ -8,7 +8,41 @@ export type RefractConfig = { apiKey: string };
 const API = "https://getrefract.app/v1";
 
 const Found = z.object({ data: z.array(z.object({ ids: z.object({ refract: z.string() }) })) });
+const LibraryPage = z.object({
+  data: z.array(
+    z.object({
+      type: z.string(),
+      ids: z.object({ tmdb: z.number().nullable() }),
+      status: z.string(),
+    }),
+  ),
+  next_cursor: z.string().nullish(),
+  has_more: z.boolean(),
+});
 const Problem = z.object({ code: z.string() });
+
+// `status` is Refract's word: "planned" is the watchlist, "completed" is watched…
+export type RefractTitle = { tmdbId: number; type: "MOVIE" | "TV"; status: string };
+
+// Every movie and TV show the user has on Refract, 200 at a time: it has no way
+// to ask for the status of a few TMDB ids at once.
+export async function refractLibrary(config: RefractConfig): Promise<RefractTitle[]> {
+  const titles: RefractTitle[] = [];
+  let cursor = "";
+  while (true) {
+    const answer = await call(config, "GET", `/library?limit=200${cursor && `&cursor=${cursor}`}`);
+    if (!answer.ok) throw await refusal(answer);
+    const page = LibraryPage.parse(await answer.json());
+    for (const { type, ids, status } of page.data) {
+      if (ids.tmdb === null) continue;
+      // Refract tracks games too.
+      if (type === "movie") titles.push({ tmdbId: ids.tmdb, type: "MOVIE", status });
+      if (type === "show") titles.push({ tmdbId: ids.tmdb, type: "TV", status });
+    }
+    if (!page.has_more || !page.next_cursor) return titles;
+    cursor = page.next_cursor;
+  }
+}
 
 // Puts a title on Refract's watchlist. `added` is false when Refract already had
 // it, there or with another status (watching, watched), which it keeps.

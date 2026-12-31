@@ -69,6 +69,9 @@ service SpotarrService {
   rpc ListWatchLinks(ListWatchLinksRequest) returns (ListWatchLinksResponse);
   // A title's page in another app (Settings → Connections → App link).
   rpc GetAppLink(GetAppLinkRequest) returns (GetAppLinkResponse);
+  // Every title the user has on Refract, with its status there: on the
+  // watchlist, watched… Asked live, never stored. Empty when Refract is not set.
+  rpc ListRefractTitles(ListRefractTitlesRequest) returns (ListRefractTitlesResponse);
 }
 
 message CheckDependenciesRequest {}
@@ -409,6 +412,32 @@ message GetAppLinkResponse {
   // Absent when no link is set for this type, or when the id its template
   // asks for is unknown (a TV show without a TVDB id).
   optional AppLink link = 1;
+}
+
+message ListRefractTitlesRequest {}
+
+message ListRefractTitlesResponse {
+  repeated RefractTitle titles = 1;
+}
+
+message RefractTitle {
+  int32 tmdb_id = 1;
+  MediaType type = 2;
+  RefractStatus status = 3;
+}
+
+// Refract's own statuses, under its own names.
+enum RefractStatus {
+  // One Refract added since: the title is there, no more is known.
+  REFRACT_STATUS_UNSPECIFIED = 0;
+  // On the watchlist.
+  REFRACT_STATUS_PLANNED = 1;
+  REFRACT_STATUS_IN_PROGRESS = 2;
+  // A TV show: every aired episode is watched, more are coming.
+  REFRACT_STATUS_UP_TO_DATE = 3;
+  REFRACT_STATUS_COMPLETED = 4;
+  REFRACT_STATUS_ON_HOLD = 5;
+  REFRACT_STATUS_DROPPED = 6;
 }
 
 message AppLink {

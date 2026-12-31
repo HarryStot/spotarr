@@ -13,10 +13,12 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { BookmarkCheck, ChevronDown, ExternalLink, Play } from "lucide-react";
 import { ACTION_BUTTONS, shareActions } from "../../lib/actions";
+import { useRefractStatuses } from "../../queries/refract";
 import { settingsQuery } from "../../queries/settings";
 import { appLinkQuery, watchLinksQuery } from "../../queries/shares";
 import { Keywords } from "../keywords";
 import { Poster } from "../poster";
+import { RefractBadge } from "../refract-badge";
 import { StatusBadge } from "../status-badge";
 import { TmdbRating } from "../tmdb-rating";
 
@@ -96,7 +98,8 @@ function BestMatch({ share, candidate }: { share: Share; candidate: Candidate })
 
 // Watch it where it already is, else the main Action (Settings → Automation),
 // the others in a menu beside it. When it can be watched, every Action waits in
-// a quieter "Other actions" menu.
+// a quieter "Other actions" menu. A title already on Refract says so instead of
+// offering to add it there.
 function BestMatchActions({
   share,
   candidate,
@@ -109,6 +112,7 @@ function BestMatchActions({
   const actions = useShareActions(candidate);
   const [main, ...others] = actions;
   const [first, ...more] = links;
+  const [refractStatus] = useRefractStatuses([candidate]);
   const canAdd = candidate.status === CandidateStatus.CAN_ADD;
 
   return (
@@ -155,7 +159,8 @@ function BestMatchActions({
             )}
           </div>
         )}
-        {canAdd && actions.length === 0 && <NothingSetUp />}
+        {refractStatus !== undefined && <RefractBadge status={refractStatus} />}
+        {canAdd && actions.length === 0 && refractStatus === undefined && <NothingSetUp />}
         {!canAdd && <Status candidate={candidate} />}
         {!first && <AppLinkButton candidate={candidate} look="big" />}
       </div>
@@ -374,17 +379,21 @@ function OtherCandidate({ share, candidate }: { share: Share; candidate: Candida
   );
 }
 
-// The main Action, an icon alone on a phone and a word beside it from md up,
-// then the others in a menu.
+// Where it stands on Refract, if it is there. Then the main Action, an icon alone
+// on a phone and a word beside it from md up, and the others in a menu.
 function SmallAction({ share, candidate }: { share: Share; candidate: Candidate }) {
   const actions = useShareActions(candidate);
   const [main, ...others] = actions;
-  if (candidate.status !== CandidateStatus.CAN_ADD) return <Status candidate={candidate} />;
-  if (main === undefined) return null;
+  const [refractStatus] = useRefractStatuses([candidate]);
+  const canAdd = candidate.status === CandidateStatus.CAN_ADD;
   return (
-    <div className="flex gap-1.5">
-      <ActionButton share={share} candidate={candidate} action={main} look="smallMain" />
-      {others.length > 0 && (
+    <div className="flex items-center gap-1.5">
+      {refractStatus !== undefined && <RefractBadge status={refractStatus} />}
+      {!canAdd && <Status candidate={candidate} />}
+      {canAdd && main !== undefined && (
+        <ActionButton share={share} candidate={candidate} action={main} look="smallMain" />
+      )}
+      {canAdd && others.length > 0 && (
         <ActionsMenu share={share} candidate={candidate} actions={others} trigger="small" />
       )}
     </div>
@@ -459,10 +468,14 @@ function LinkLogo({ link }: { link: WatchLink }) {
   );
 }
 
-// The buttons of this Candidate: the Actions set up for its type, main first.
+// The buttons of this Candidate: the Actions set up for its type, main first,
+// without Refract's when it already has the title.
 function useShareActions(candidate: Candidate): RuleAction[] {
   const { data } = useQuery(settingsQuery());
-  return shareActions(data?.settings, candidate.type);
+  const [refractStatus] = useRefractStatuses([candidate]);
+  const actions = shareActions(data?.settings, candidate.type);
+  if (refractStatus === undefined) return actions;
+  return actions.filter((action) => action !== RuleAction.REFRACT_WATCHLIST);
 }
 
 // Adds the Candidate through Seerr, requested or in its watchlist, then

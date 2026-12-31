@@ -76,6 +76,10 @@ _Avoid_: mode, outcome
 The watchlist of Seerr's owner, which JellyTV shows: titles spotted but not downloaded. A Rule with the `SEERR_WATCHLIST` Action puts Candidates in it, without requesting them; a title leaves it once Seerr reports it available. Not an Addition: Spotarr keeps no trace of it.
 _Avoid_: favourites, wishlist, list
 
+**Refract status**:
+Where a title stands on the user's Refract: on the list, being watched, watched… Asked live, never stored, and separate from the Library state: it says what the user watched, not what the library holds.
+_Avoid_: watched state, viewed
+
 **Library state**:
 What the library knows of a Candidate: `ABSENT`, `REQUESTED`, `PARTIAL` (some seasons) or `AVAILABLE`. Checked at the Identification, then kept current as Seerr reports changes. Only an `ABSENT` Candidate can be added.
 _Avoid_: in_library, present, exists

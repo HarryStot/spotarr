@@ -1,9 +1,19 @@
 import { timestampDate } from "@bufbuild/protobuf/wkt";
-import { type Candidate, MediaType, Method, type Share, Summary, Target } from "@spotarr/contract";
+import {
+  type Candidate,
+  MediaType,
+  Method,
+  RefractStatus,
+  type Share,
+  Summary,
+  Target,
+} from "@spotarr/contract";
 import { Link } from "@tanstack/react-router";
 import { seconds, shareDate } from "../../lib/format";
 import { waitingUntil } from "../../lib/waiting";
+import { useRefractStatuses } from "../../queries/refract";
 import { Poster } from "../poster";
+import { RefractBadge } from "../refract-badge";
 import { SourceIcon } from "../source-icon";
 import { StatusBadge } from "../status-badge";
 import { TmdbRating } from "../tmdb-rating";
@@ -179,16 +189,32 @@ function OneCandidate({ candidate }: { candidate: Candidate }) {
   );
 }
 
-// The badge, with "1/3" when several Candidates were found, and the reason of a failure.
+// The badge, with "1/3" when several Candidates were found, and the reason of a
+// failure. Then what Refract has of them, alone when nothing is left to choose.
 function Status({ share }: { share: Share }) {
   const several = share.candidates.length > 1 && share.additions.length > 0;
   const reason = share.failureReason;
+  const statuses = useRefractStatuses(share.candidates);
+  const onRefract = statuses.filter((status) => status !== undefined);
+  const [first] = onRefract;
+  const allOnRefract = onRefract.length > 0 && onRefract.length === share.candidates.length;
   return (
     <div className="min-w-0">
-      <StatusBadge
-        summary={share.summary}
-        detail={several ? `${share.addedCount}/${share.candidates.length}` : undefined}
-      />
+      <div className="flex flex-wrap gap-1.5">
+        {!(share.summary === Summary.TO_CHOOSE && allOnRefract) && (
+          <StatusBadge
+            summary={share.summary}
+            detail={several ? `${share.addedCount}/${share.candidates.length}` : undefined}
+          />
+        )}
+        {first !== undefined && share.candidates.length === 1 && <RefractBadge status={first} />}
+        {first !== undefined && share.candidates.length > 1 && (
+          <RefractBadge
+            status={RefractStatus.UNSPECIFIED}
+            label={`${onRefract.length} on Refract`}
+          />
+        )}
+      </div>
       {reason && <p className="mt-1 line-clamp-2 text-xs text-status-error">{reason}</p>}
     </div>
   );

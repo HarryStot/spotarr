@@ -15,6 +15,7 @@ import { appLinkRpcs } from "./api/rpc/app-link";
 import { authRpcs } from "./api/rpc/auth";
 import { collectionRpcs } from "./api/rpc/collection";
 import { errorsToConnect } from "./api/rpc/errors";
+import { refractRpcs } from "./api/rpc/refract";
 import { ruleRpcs } from "./api/rpc/rules";
 import { settingsRpcs } from "./api/rpc/settings";
 import { shareRpcs } from "./api/rpc/shares";
@@ -51,6 +52,7 @@ export function createApp({ apiToken, settings, shares, rules, inbox }: AppDeps)
       ...ruleRpcs(rules, shares),
       ...streamingRpcs(settings),
       ...appLinkRpcs(settings),
+      ...refractRpcs(settings),
       ...collectionRpcs(shares, settings),
     }),
   );
