@@ -154,17 +154,17 @@ test("a command before any reel says what to do", async () => {
 });
 
 test("buttons do the same, and offer what is left each time", async () => {
-  const { tap, buttons } = await chat([heat, ronin, alien]);
-  expect(buttons()).toEqual(["Add 1", "Add 2", "Add all", "Watched 1", "Watched 2", "Watched 3"]);
+  const { say, tap, buttons } = await chat([heat, ronin, alien]);
+  expect(buttons()).toEqual(["Add 1", "Add 2", "Add all"]);
   expect(await tap("Add 2")).toBe("🔖 Added to your list: Ronin");
-  expect(buttons()).toEqual(["Add 1", "Watched 1", "Watched 2", "Watched 3"]);
-  expect(await tap("Watched 3")).toBe("✅ Marked as watched: Alien");
-  expect(buttons()).toEqual(["Add 1", "Watched 1", "Watched 2"]);
+  expect(buttons()).toEqual(["Add 1"]);
+  expect(await say("watched 1")).toBe("✅ Marked as watched: Heat");
+  expect(buttons()).toEqual([]);
 });
 
 test("a button is about its own list, even after a newer one", async () => {
-  const { say, tap, changes } = await chat([heat], [ronin]);
-  await say("add", "r1");
-  expect(await tap("Watched")).toBe("✅ Marked as watched: Heat");
-  expect(changes).toEqual(["PUT /v1/watchlist/id1", "PUT /v1/library/id1"]);
+  const { say, tap, changes } = await chat([heat, ronin], [movie(4, "Fargo")]);
+  await say("add 1", "r1");
+  expect(await tap("Add 2")).toBe("🔖 Added to your list: Ronin");
+  expect(changes).toEqual(["PUT /v1/watchlist/id1", "PUT /v1/watchlist/id2"]);
 });
