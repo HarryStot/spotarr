@@ -2,6 +2,7 @@ import type { Handler } from "hono";
 import type { InstagramInbox } from "../domain/instagram/repository";
 import { InstagramEventsSchema } from "../domain/instagram/types";
 import { receiveMessages } from "../domain/instagram/use-cases/receive-messages";
+import type { RefractLibrary } from "../domain/refract/library";
 import type { SettingsRepository } from "../domain/settings/repository";
 import type { ShareRepository } from "../domain/shares/repository";
 import { sameSecret } from "./auth";
@@ -23,6 +24,7 @@ export function instagramWebhook(deps: {
   shares: ShareRepository;
   settings: SettingsRepository;
   inbox: InstagramInbox;
+  refract: RefractLibrary;
 }): Handler {
   return async (c) => {
     const events = InstagramEventsSchema.safeParse(await c.req.json().catch(() => undefined));

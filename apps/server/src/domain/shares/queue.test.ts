@@ -181,7 +181,7 @@ test("the Instagram message a Share came from is answered when it ends", async (
   await settings.update({ instagram: { token: "EAAtest", sender: "nathan" } });
   const fetch = fakeFetch({
     "/v26.0/me/assigned_instagram_accounts": { data: [{ id: "17", username: "spotarr" }] },
-    "/v26.0/17/messages": {},
+    "/v26.0/17/messages": { message_id: "r1" },
   });
   const id = await shares.create({ text: "x" }, "text");
   await inbox.addWaiting({ messageId: "m1", recipientId: "900" }, id);

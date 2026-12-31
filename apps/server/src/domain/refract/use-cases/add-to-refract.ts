@@ -8,13 +8,13 @@ import type { Candidate } from "../../shares/types";
 
 // A title of a Share goes on Refract's watchlist: nothing is requested. Refract
 // keeps the status of a title it already has. Spotarr keeps no trace of it, as
-// with Seerr's watchlist. Throws when Refract is not set or fails: a click
+// with Seerr's watchlist. False when Refract already had it. Throws when Refract is not set or fails: a click
 // shows why, auto add logs it.
 export async function addToRefract(
   shareId: string,
   { tmdbId, type }: Pick<Candidate, "tmdbId" | "type">,
   { shares, settings }: { shares: ShareRepository; settings: SettingsRepository },
-): Promise<void> {
+): Promise<boolean> {
   const share = await shares.get(shareId);
   if (!share) throw new SpotarrError("not_found", `no share ${shareId}`);
   if (!share.candidates.some((c) => c.tmdbId === tmdbId && c.type === type)) {
@@ -27,4 +27,5 @@ export async function addToRefract(
 
   const { added } = await addToRefractWatchlist(config, { tmdbId, type });
   log({ shareId, step: "refract", tmdbId, added });
+  return added;
 }

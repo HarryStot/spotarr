@@ -26,8 +26,12 @@ export async function replyOnInstagram(
     // Taken before sending: a message is answered once, or not at all.
     const waiting = await inbox.takeWaiting(shareId);
     if (waiting.length === 0) return;
-    const text = replyText(share, await titlesOf(share, settings));
-    for (const recipientId of waiting) await sendMessage(config, recipientId, text);
+    const hasRefract = refractConfigFrom(await settings.get()) !== undefined;
+    const { text, shown } = replyText(share, await titlesOf(share, settings), hasRefract);
+    for (const { messageId, recipientId } of waiting) {
+      const replyId = await sendMessage(config, recipientId, text);
+      await inbox.addList(messageId, replyId, { shareId, titles: shown });
+    }
     log({ shareId, step: "instagram", replied: waiting.length });
   } catch (error) {
     log({ shareId, step: "instagram", error: String(error) });

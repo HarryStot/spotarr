@@ -8,6 +8,8 @@ const InstagramMessageSchema = z.object({
   // Spotarr's own replies come back through the webhook, marked so.
   is_echo: z.boolean().nullish(),
   text: z.string().nullish(),
+  // The message this one answers, when the user quotes it.
+  reply_to: z.object({ mid: z.string().nullish() }).nullish(),
   attachments: z
     .array(
       z.object({

@@ -17,6 +17,7 @@ import * as llmPause from "./2026-12-26T1500-llm-pause";
 import * as instagramMessages from "./2026-12-26T1800-instagram-messages";
 import * as timeouts from "./2026-12-29T1500-timeouts";
 import * as instagramReplies from "./2026-12-31T2100-instagram-replies";
+import * as instagramLists from "./2026-12-31T2330-instagram-lists";
 
 // Listed by hand rather than read from disk: the list survives bundling.
 // Kysely applies them in the alphabetical order of their names, so a name is
@@ -41,4 +42,5 @@ export const migrations: Record<string, Migration> = {
   "2026-12-26T1800-instagram-messages": instagramMessages,
   "2026-12-29T1500-timeouts": timeouts,
   "2026-12-31T2100-instagram-replies": instagramReplies,
+  "2026-12-31T2330-instagram-lists": instagramLists,
 };

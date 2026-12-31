@@ -80,6 +80,7 @@ test("a file database runs in WAL mode and migrates only once", async () => {
       "2026-12-26T1800-instagram-messages",
       "2026-12-29T1500-timeouts",
       "2026-12-31T2100-instagram-replies",
+      "2026-12-31T2330-instagram-lists",
     ]);
     await db.destroy();
   } finally {

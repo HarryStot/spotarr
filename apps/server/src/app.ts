@@ -97,7 +97,7 @@ export function createApp({ apiToken, settings, shares, rules, inbox }: AppDeps)
     // Read before the signature is checked, so kept small: anyone can send one.
     bodyLimit({ maxSize: 1024 * 1024 }),
     requireMetaSignature(async () => (await settings.get()).instagram.appSecret),
-    instagramWebhook({ shares, settings, inbox }),
+    instagramWebhook({ shares, settings, inbox, refract }),
   );
   app.all("/instagram/*", (c) => c.notFound());
 

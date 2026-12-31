@@ -38,6 +38,14 @@ export interface Frames {
   thumbnail: Uint8Array;
 }
 
+export interface InstagramLists {
+  id: Generated<number>;
+  message_id: string;
+  reply_id: string;
+  share_id: string;
+  titles: string;
+}
+
 export interface InstagramMessages {
   id: string;
 }
@@ -87,6 +95,7 @@ export interface DB {
   additions: Additions;
   auto_add_rules: AutoAddRules;
   frames: Frames;
+  instagram_lists: InstagramLists;
   instagram_messages: InstagramMessages;
   instagram_replies: InstagramReplies;
   llm_pause: LlmPause;

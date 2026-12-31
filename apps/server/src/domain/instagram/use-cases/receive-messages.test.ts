@@ -1,6 +1,7 @@
 import { afterEach, expect, mock, test } from "bun:test";
 import { openDatabase } from "../../../db";
 import { fakeFetch } from "../../../testing/fake-fetch";
+import { RefractLibrary } from "../../refract/library";
 import { SettingsRepository } from "../../settings/repository";
 import { ShareRepository } from "../../shares/repository";
 import { InstagramInbox } from "../repository";
@@ -21,10 +22,12 @@ const from = (username: string) => ({ from: { id: "900", username } });
 
 async function setUp() {
   const db = await openDatabase(":memory:");
+  const settings = new SettingsRepository(db);
   const deps = {
     shares: new ShareRepository(db),
-    settings: new SettingsRepository(db),
+    settings,
     inbox: new InstagramInbox(db),
+    refract: new RefractLibrary(settings),
   };
   await deps.settings.update({ instagram: { token: "EAAtest", sender: "@nathan" } });
   return deps;

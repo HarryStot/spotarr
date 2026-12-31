@@ -13,6 +13,7 @@ const Accounts = z.object({ data: z.array(z.object({ id: z.string(), username: z
 const Message = z.object({
   from: z.object({ id: z.string(), username: z.string().nullish() }).nullish(),
 });
+const Sent = z.object({ message_id: z.string() });
 const Refusal = z.object({
   error: z.object({
     message: z.string(),
@@ -59,17 +60,18 @@ export async function senderOf(
   return message.from ?? undefined;
 }
 
-// Writes to someone who wrote first. Meta allows it for 24 hours after their last
+// Writes to someone who wrote first, and gives the message's id. Meta allows it for 24 hours after their last
 // message, up to 1000 bytes. It cannot quote their message: Meta refuses
 // `reply_to` with the ids its webhook gives ("Message ID is invalid", 2026-12-31).
 export async function sendMessage(
   config: InstagramConfig,
   recipientId: string,
   text: string,
-): Promise<void> {
+): Promise<string> {
   const account = await instagramAccount(config);
   const body = { recipient: { id: recipientId }, message: { text } };
-  await call(config, "POST", `/${account.id}/messages`, {}, body);
+  const sent = await call(config, "POST", `/${account.id}/messages`, {}, body);
+  return Sent.parse(sent).message_id;
 }
 
 async function call(
