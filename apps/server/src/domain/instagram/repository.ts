@@ -34,13 +34,13 @@ export class InstagramInbox {
       .execute();
   }
 
-  // The messages waiting for this Share, which no longer wait.
-  async takeWaiting(shareId: string): Promise<WaitingMessage[]> {
+  // Who waits for this Share's titles, once per message; they no longer wait.
+  async takeWaiting(shareId: string): Promise<string[]> {
     const rows = await this.db
       .deleteFrom("instagram_replies")
       .where("share_id", "=", shareId)
-      .returning(["message_id", "recipient_id"])
+      .returning("recipient_id")
       .execute();
-    return rows.map((row) => ({ messageId: row.message_id, recipientId: row.recipient_id }));
+    return rows.map((row) => row.recipient_id);
   }
 }

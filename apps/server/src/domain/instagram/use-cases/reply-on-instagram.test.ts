@@ -64,9 +64,7 @@ test("a reel is answered once, when its Identification ended", async () => {
   await finish(deps, id);
   await replyOnInstagram(id, deps);
   await replyOnInstagram(id, deps);
-  expect(sent(fetch)).toEqual([
-    { recipient: { id: "900" }, message: { text: "Heat (1995)" }, reply_to: { mid: "m1" } },
-  ]);
+  expect(sent(fetch)).toEqual([{ recipient: { id: "900" }, message: { text: "Heat (1995)" } }]);
 });
 
 test("a reel already identified is answered at once", async () => {
@@ -76,7 +74,7 @@ test("a reel already identified is answered at once", async () => {
   const [share] = await deps.shares.all();
   await finish(deps, share?.id ?? "");
   await receiveMessages([reel("m2")], deps);
-  expect(sent(fetch).map((body) => body.reply_to.mid)).toEqual(["m1", "m2"]);
+  expect(sent(fetch)).toHaveLength(2);
 });
 
 test("Spotarr's own reply coming back is not read", async () => {

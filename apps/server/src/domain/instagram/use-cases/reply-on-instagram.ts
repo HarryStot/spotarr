@@ -1,4 +1,4 @@
-import { sendReply } from "../../../integrations/instagram/client";
+import { sendMessage } from "../../../integrations/instagram/client";
 import { refractLibrary } from "../../../integrations/refract/client";
 import { log } from "../../../log";
 import { instagramConfigFrom, refractConfigFrom } from "../../settings/adapters";
@@ -27,7 +27,7 @@ export async function replyOnInstagram(
     const waiting = await inbox.takeWaiting(shareId);
     if (waiting.length === 0) return;
     const text = replyText(share, await titlesOf(share, settings));
-    for (const message of waiting) await sendReply(config, message, text);
+    for (const recipientId of waiting) await sendMessage(config, recipientId, text);
     log({ shareId, step: "instagram", replied: waiting.length });
   } catch (error) {
     log({ shareId, step: "instagram", error: String(error) });

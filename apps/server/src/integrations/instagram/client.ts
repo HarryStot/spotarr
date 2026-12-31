@@ -13,7 +13,14 @@ const Accounts = z.object({ data: z.array(z.object({ id: z.string(), username: z
 const Message = z.object({
   from: z.object({ id: z.string(), username: z.string().nullish() }).nullish(),
 });
-const Refusal = z.object({ error: z.object({ message: z.string(), code: z.number() }) });
+const Refusal = z.object({
+  error: z.object({
+    message: z.string(),
+    code: z.number(),
+    // Says more than `message`, when it is there.
+    error_user_msg: z.string().nullish(),
+  }),
+});
 
 // The Instagram account the token was made for.
 export async function instagramAccount(config: InstagramConfig): Promise<InstagramAccount> {
@@ -52,25 +59,17 @@ export async function senderOf(
   return message.from ?? undefined;
 }
 
-// Answers a message, quoting it. Meta allows it for 24 hours after the user's
-// last message, up to 1000 bytes.
-export async function sendReply(
+// Writes to someone who wrote first. Meta allows it for 24 hours after their last
+// message, up to 1000 bytes. It cannot quote their message: Meta refuses
+// `reply_to` with the ids its webhook gives ("Message ID is invalid", 2026-12-31).
+export async function sendMessage(
   config: InstagramConfig,
-  { messageId, recipientId }: { messageId: string; recipientId: string },
+  recipientId: string,
   text: string,
 ): Promise<void> {
   const account = await instagramAccount(config);
-  await call(
-    config,
-    "POST",
-    `/${account.id}/messages`,
-    {},
-    {
-      recipient: { id: recipientId },
-      message: { text },
-      reply_to: { mid: messageId },
-    },
-  );
+  const body = { recipient: { id: recipientId }, message: { text } };
+  await call(config, "POST", `/${account.id}/messages`, {}, body);
 }
 
 async function call(
@@ -100,6 +99,6 @@ async function call(
   }
   throw new SpotarrError(
     "unavailable",
-    `Instagram answered ${res.status}: ${refusal?.message ?? "no reason given"}`,
+    `Instagram answered ${res.status}: ${refusal?.error_user_msg ?? refusal?.message ?? "no reason given"}`,
   );
 }
