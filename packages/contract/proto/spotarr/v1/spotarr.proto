@@ -75,6 +75,8 @@ service SpotarrService {
   // Marks a title as watched on Refract, today, whether it was there or not. A
   // TV show with episodes to come is marked up to date.
   rpc MarkWatched(MarkWatchedRequest) returns (MarkWatchedResponse);
+  // What to suggest when choosing a Refract list for a keyword.
+  rpc ListRefractListOptions(ListRefractListOptionsRequest) returns (ListRefractListOptionsResponse);
 }
 
 message CheckDependenciesRequest {}
@@ -193,6 +195,7 @@ message Settings {
   AppLinkSettings app_link = 11;
   RefractSettings refract = 12;
   InstagramSettings instagram = 13;
+  RefractListsSettings refract_lists = 14;
 }
 
 // The App link: a link on each Candidate to its page in another app, such as
@@ -254,6 +257,20 @@ message RefractSettings {
   // A personal key created in Refract, "rfk_…", with the scopes library:read
   // and library:write. Empty: off, and REFRACT_WATCHLIST is not offered.
   optional string api_key = 1;
+}
+
+// Which Refract lists a title added there also goes in, by its keywords.
+message RefractListsSettings {
+  // In UpdateSettings, a `refract_lists` present replaces them all: empty clears
+  // them.
+  repeated RefractTagList lists = 1;
+}
+
+message RefractTagList {
+  // A TMDB keyword, in English: "christmas".
+  string keyword = 1;
+  // The list's name on Refract. Created there, private, when it does not exist.
+  string list = 2;
 }
 
 // The big button on a Share's best match, by type. The other Actions set up
@@ -415,6 +432,21 @@ message GetAppLinkResponse {
   // Absent when no link is set for this type, or when the id its template
   // asks for is unknown (a TV show without a TVDB id).
   optional AppLink link = 1;
+}
+
+message ListRefractListOptionsRequest {}
+
+message ListRefractListOptionsResponse {
+  // Every keyword of the history's Candidates, most Shares first.
+  repeated KeywordCount keywords = 1;
+  // The names of the user's lists on Refract. Empty when it is not set or fails.
+  repeated string lists = 2;
+}
+
+message KeywordCount {
+  string keyword = 1;
+  // How many Shares have it.
+  int32 count = 2;
 }
 
 message MarkWatchedRequest {

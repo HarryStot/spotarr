@@ -20,3 +20,11 @@ export function useRefractStatuses(candidates: Candidate[]): (RefractStatus | un
   const titles = data?.titles ?? [];
   return candidates.map((candidate) => refractStatusOf(candidate, titles));
 }
+
+// What to suggest when choosing a Refract list for a tag.
+export function refractListOptionsQuery() {
+  return queryOptions({
+    ...createQueryOptions(SpotarrService.method.listRefractListOptions, {}, { transport }),
+    retry: false,
+  });
+}

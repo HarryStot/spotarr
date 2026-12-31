@@ -63,6 +63,10 @@ async function chat(...reels: Candidate[][]) {
     if (pathname.startsWith("/v1/search/tmdb/")) {
       return Response.json({ data: [{ ids: { refract: `id${pathname.split("/").at(-1)}` } }] });
     }
+    if (pathname === "/v1/lists") {
+      const xmas = { id: "l1", name: "XMas 🎄", is_smart: false };
+      return Response.json({ data: [xmas], next_cursor: null, has_more: false });
+    }
     changes.push(`${init?.method} ${pathname}`);
     // Alien is on Refract already.
     if (pathname === "/v1/watchlist/id3") {
@@ -97,7 +101,7 @@ async function chat(...reels: Candidate[][]) {
     await receiveMessages([{ mid: `said${++sent}`, text: title, quick_reply }], deps);
     return replies.at(-1);
   };
-  return { say, tap, buttons: () => buttons.map((b) => b.title), changes, shares };
+  return { settings, say, tap, buttons: () => buttons.map((b) => b.title), changes, shares };
 }
 
 test("add and watched change the single title of the last reply", async () => {
@@ -167,4 +171,13 @@ test("a button is about its own list, even after a newer one", async () => {
   await say("add 1", "r1");
   expect(await tap("Add 2")).toBe("🔖 Added to your list: Ronin");
   expect(changes).toEqual(["PUT /v1/watchlist/id1", "PUT /v1/watchlist/id2"]);
+});
+
+test("the answer names the lists titles went in", async () => {
+  const festive = (title: Candidate) => ({ ...title, keywords: ["christmas"] });
+  const { settings, say } = await chat([festive(heat), ronin, festive(alien)]);
+  await settings.update({ refractLists: { lists: [{ keyword: "christmas", list: "xmas" }] } });
+  expect(await say("add all")).toBe(
+    "🔖 Added to your list: Heat, Ronin\n👌 Already on Refract: Alien\n📁 In XMas 🎄: Heat, Alien",
+  );
 });

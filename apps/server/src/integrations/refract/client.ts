@@ -19,6 +19,13 @@ const LibraryPage = z.object({
   next_cursor: z.string().nullish(),
   has_more: z.boolean(),
 });
+const ListSchema = z.object({ id: z.string(), name: z.string(), is_smart: z.boolean() });
+export type RefractList = z.infer<typeof ListSchema>;
+const ListsPage = z.object({
+  data: z.array(ListSchema),
+  next_cursor: z.string().nullable(),
+  has_more: z.boolean(),
+});
 const Problem = z.object({ code: z.string() });
 
 // `status` is Refract's word: "planned" is the watchlist, "completed" is watched…
@@ -45,16 +52,66 @@ export async function refractLibrary(config: RefractConfig): Promise<RefractTitl
 }
 
 // Puts a title on Refract's watchlist. `added` is false when Refract already had
-// it, there or with another status (watching, watched), which it keeps.
+// it, there or with another status (watching, watched), which it keeps. `id` is
+// the title's on Refract.
 export async function addToRefractWatchlist(
   config: RefractConfig,
   title: { tmdbId: number; type: "MOVIE" | "TV" },
-): Promise<{ added: boolean }> {
+): Promise<{ id: string; added: boolean }> {
   const id = await refractIdOf(config, title);
   const answer = await call(config, "PUT", `/watchlist/${id}`);
-  if (answer.ok) return { added: answer.status === 201 };
-  if ((await codeOf(answer.clone())) === "IN_LIBRARY") return { added: false };
+  if (answer.ok) return { id, added: answer.status === 201 };
+  if ((await codeOf(answer.clone())) === "IN_LIBRARY") return { id, added: false };
   throw await refusal(answer);
+}
+
+// The lists the user made. A smart list fills itself from its filters: nothing
+// can be put in it.
+export async function refractLists(config: RefractConfig): Promise<RefractList[]> {
+  const lists: RefractList[] = [];
+  let cursor = "";
+  while (true) {
+    const answer = await call(config, "GET", `/lists?limit=200${cursor && `&cursor=${cursor}`}`);
+    if (!answer.ok) throw await refusal(answer);
+    const page = ListsPage.parse(await answer.json());
+    lists.push(...page.data.filter((list) => !list.is_smart));
+    if (!page.has_more || !page.next_cursor) return lists;
+    cursor = page.next_cursor;
+  }
+}
+
+// Puts a title, by its id on Refract, in each of these lists. A list that does
+// not exist is created, private. Gives the lists' names as Refract has them.
+export async function addToRefractLists(
+  config: RefractConfig,
+  titleId: string,
+  names: string[],
+): Promise<string[]> {
+  const existing = await refractLists(config);
+  const filled: string[] = [];
+  for (const name of names) {
+    const known = existing.find((list) => sameName(list.name, name));
+    const list = known ?? (await createList(config, name));
+    const path = `/lists/${encodeURIComponent(list.id)}/items/${titleId}`;
+    const answer = await call(config, "PUT", path);
+    // Another edition of the title may be there: as good as this one.
+    const isThere = answer.status === 409;
+    if (!answer.ok && !isThere) throw await refusal(answer);
+    filled.push(list.name);
+  }
+  return filled;
+}
+
+async function createList(config: RefractConfig, name: string): Promise<RefractList> {
+  const answer = await call(config, "POST", "/lists", { name });
+  if (!answer.ok) throw await refusal(answer);
+  return ListSchema.parse(await answer.json());
+}
+
+// "xmas" is the list "XMas 🎄": only letters and digits count.
+function sameName(a: string, b: string): boolean {
+  const plain = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "") || name;
+  return plain(a) === plain(b);
 }
 
 // Marks a title as watched, as Refract's own status picker does: a movie gets a
@@ -88,7 +145,7 @@ async function refractIdOf(
 
 function call(
   { apiKey }: RefractConfig,
-  method: "GET" | "PUT",
+  method: "GET" | "PUT" | "POST",
   path: string,
   body?: object,
 ): Promise<Response> {
@@ -97,6 +154,8 @@ function call(
     headers: {
       Authorization: `Bearer ${apiKey}`,
       ...(body && { "Content-Type": "application/json" }),
+      // Refract asks for one, to know a request sent twice.
+      ...(method === "POST" && { "Idempotency-Key": crypto.randomUUID() }),
     },
     body: body && JSON.stringify(body),
     signal: AbortSignal.timeout(20_000),

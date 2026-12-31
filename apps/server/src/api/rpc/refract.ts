@@ -1,14 +1,17 @@
 import { MediaType, RefractStatus } from "@spotarr/contract";
 import type { RefractLibrary } from "../../domain/refract/library";
+import { listRefractListOptions } from "../../domain/refract/use-cases/list-refract-list-options";
 import { markWatched } from "../../domain/refract/use-cases/mark-watched";
 import type { SettingsRepository } from "../../domain/settings/repository";
+import type { ShareRepository } from "../../domain/shares/repository";
 import { SpotarrError } from "../../errors";
 import type { Rpcs } from "./types";
 
 export function refractRpcs(
   settings: SettingsRepository,
   refract: RefractLibrary,
-): Rpcs<"listRefractTitles" | "markWatched"> {
+  shares: ShareRepository,
+): Rpcs<"listRefractTitles" | "markWatched" | "listRefractListOptions"> {
   return {
     listRefractTitles: async () => {
       const titles = await refract.titles();
@@ -26,6 +29,8 @@ export function refractRpcs(
       refract.forget();
       return {};
     },
+
+    listRefractListOptions: () => listRefractListOptions(shares, settings),
   };
 }
 

@@ -1,5 +1,6 @@
 import { Clapperboard } from "lucide-react";
 import { type Form, SecretField, Section } from "./fields";
+import { RefractLists } from "./refract-lists";
 
 // Refract, the tracker of movies and TV shows: titles can go on its watchlist.
 export function RefractSection({ form }: { form: Form }) {
@@ -15,9 +16,10 @@ export function RefractSection({ form }: { form: Form }) {
         form={form}
         name="refract.apiKey"
         label="Personal key"
-        placeholder="rfk_… with library:read and library:write"
+        placeholder="rfk_… with library and lists, read and write"
         wide
       />
+      <RefractLists />
     </Section>
   );
 }

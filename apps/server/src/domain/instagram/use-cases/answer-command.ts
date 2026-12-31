@@ -83,11 +83,16 @@ async function addAll(titles: ListedTitle[], shareId: string, deps: Deps): Promi
   const added: string[] = [];
   const known: string[] = [];
   const failed: string[] = [];
+  // The titles put in each list.
+  const byList = new Map<string, string[]>();
   let reason = "";
   for (const title of titles) {
     try {
-      const isNew = await addToRefract(shareId, title, deps);
-      (isNew ? added : known).push(title.title);
+      const result = await addToRefract(shareId, title, deps);
+      (result.added ? added : known).push(title.title);
+      for (const list of result.lists) {
+        byList.set(list, [...(byList.get(list) ?? []), title.title]);
+      }
     } catch (error) {
       failed.push(title.title);
       reason = messageOf(error);
@@ -96,6 +101,7 @@ async function addAll(titles: ListedTitle[], shareId: string, deps: Deps): Promi
   return linesOf([
     ["🔖 Added to your list", added],
     ["👌 Already on Refract", known],
+    ...[...byList].map(([list, inIt]): [string, string[]] => [`📁 In ${list}`, inIt]),
     [`⚠️ Not added (${reason})`, failed],
   ]);
 }

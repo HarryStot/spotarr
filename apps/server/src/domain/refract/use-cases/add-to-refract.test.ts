@@ -38,7 +38,13 @@ async function share(apiKey = "rfk_test") {
       extractors: ["video"],
       clues: {},
       candidates: [
-        { ...show, title: "Severance", confidence: 0.9, libraryState: "ABSENT" },
+        {
+          ...show,
+          title: "Severance",
+          confidence: 0.9,
+          libraryState: "ABSENT",
+          keywords: ["office", "dystopia"],
+        },
         { tmdbId: 1, type: "MOVIE", title: "Heat", confidence: 0.4, libraryState: "ABSENT" },
       ],
     },
@@ -64,6 +70,58 @@ test("a title goes on Refract's watchlist by Refract's own id, with the key", as
   const [, put] = fetch.mock.calls[1] ?? [];
   expect(put?.method).toBe("PUT");
   expect(new Headers(put?.headers).get("Authorization")).toBe("Bearer rfk_test");
+});
+
+// The user's list "Work 💼", then what is asked of Refract about lists.
+function listsAnswering(changes: string[], itemStatus = 201) {
+  fakeFetch({}).mockImplementation((async (input: string, init?: RequestInit) => {
+    const { pathname } = new URL(input);
+    if (pathname.startsWith("/v1/search")) return Response.json(severance);
+    if (pathname.startsWith("/v1/watchlist")) return new Response("{}", { status: 201 });
+    if (init?.method === "GET") {
+      const work = { id: "l1", name: "Work 💼", is_smart: false };
+      const smart = { id: "l2", name: "Dystopia", is_smart: true };
+      return Response.json({ data: [smart, work], next_cursor: null, has_more: false });
+    }
+    changes.push([init?.method, pathname, init?.body].join(" ").trim());
+    if (init?.method === "PUT") return new Response("{}", { status: itemStatus });
+    expect(new Headers(init?.headers).get("Idempotency-Key")).toBeTruthy();
+    return Response.json({ id: "l3", name: "Dark", is_smart: false }, { status: 201 });
+  }) as unknown as typeof globalThis.fetch);
+}
+
+test("a title also goes in the lists of its keywords, created when missing", async () => {
+  const { id, deps } = await share();
+  await deps.settings.update({
+    refractLists: {
+      lists: [
+        { keyword: "office", list: "work" },
+        { keyword: "Dystopia", list: "Dark" },
+        { keyword: "heist", list: "Heists" },
+      ],
+    },
+  });
+  const changes: string[] = [];
+  listsAnswering(changes);
+  expect(await addToRefract(id, show, deps)).toEqual({ added: true, lists: ["Work 💼", "Dark"] });
+  expect(changes).toEqual([
+    "PUT /v1/lists/l1/items/8b0e5c1a-4f2d",
+    'POST /v1/lists {"name":"Dark"}',
+    "PUT /v1/lists/l3/items/8b0e5c1a-4f2d",
+  ]);
+  // Saving the key leaves the lists as they are.
+  const saved = await deps.settings.update({ refract: { apiKey: "rfk_other" } });
+  expect(saved.refractLists.lists).toHaveLength(3);
+});
+
+test("a list that fails never fails the title, and one that has it is fine", async () => {
+  const { id, deps } = await share();
+  await deps.settings.update({ refractLists: { lists: [{ keyword: "office", list: "Work" }] } });
+  listsAnswering([], 500);
+  expect(await addToRefract(id, show, deps)).toEqual({ added: true, lists: [] });
+  mock.restore();
+  listsAnswering([], 409);
+  expect(await addToRefract(id, show, deps)).toEqual({ added: true, lists: ["Work 💼"] });
 });
 
 test("a title Refract already tracks is no error: it keeps its status there", async () => {

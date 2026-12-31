@@ -54,7 +54,7 @@ export function createApp({ apiToken, settings, shares, rules, inbox }: AppDeps)
       ...ruleRpcs(rules, shares),
       ...streamingRpcs(settings),
       ...appLinkRpcs(settings),
-      ...refractRpcs(settings, refract),
+      ...refractRpcs(settings, refract, shares),
       ...collectionRpcs(shares, settings),
     }),
   );

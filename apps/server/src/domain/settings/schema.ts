@@ -76,6 +76,22 @@ export const SettingsSchema = z.object({
       apiKey: z.string().trim().default(""),
     })
     .prefault({}),
+  // Apart from `refract`: a list is saved whole, so saving the key would clear it.
+  refractLists: z
+    .object({
+      // A title added to Refract also goes in the list of each of its keywords here.
+      lists: z
+        .array(
+          z.object({
+            // A TMDB keyword, in English: "christmas".
+            keyword: z.string().trim().min(1),
+            // The list's name on Refract, which allows 200 characters.
+            list: z.string().trim().min(1).max(200),
+          }),
+        )
+        .default([]),
+    })
+    .prefault({}),
   instagram: z
     .object({
       // A token of the Meta app that receives the account's messages. Empty: off.
