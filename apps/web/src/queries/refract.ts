@@ -4,11 +4,11 @@ import { queryOptions, useQuery } from "@tanstack/react-query";
 import { transport } from "../lib/api";
 import { refractStatusOf } from "../lib/refract";
 
-// The user's titles on Refract, asked again after a minute: they change there.
+// The user's titles on Refract. The server keeps them for a minute: asking it again is cheap.
 function refractTitlesQuery() {
   return queryOptions({
     ...createQueryOptions(SpotarrService.method.listRefractTitles, {}, { transport }),
-    staleTime: 60_000,
+    staleTime: 5_000,
     retry: false,
   });
 }

@@ -1,8 +1,13 @@
-import { expect, test } from "bun:test";
+import { afterEach, expect, mock, test } from "bun:test";
 import { openDatabase } from "../../../db";
+import { fakeFetch } from "../../../testing/fake-fetch";
+import { RefractLibrary } from "../../refract/library";
+import { SettingsRepository } from "../../settings/repository";
 import { ShareRepository } from "../repository";
 import type { Candidate } from "../types";
 import { listHistory } from "./list-history";
+
+afterEach(() => mock.restore());
 
 const amelie: Candidate = {
   tmdbId: 194,
@@ -25,7 +30,10 @@ const busan: Candidate = {
 
 // Two finished Shares, and what a search finds in them.
 async function history() {
-  const shares = new ShareRepository(await openDatabase(":memory:"));
+  const db = await openDatabase(":memory:");
+  const shares = new ShareRepository(db);
+  const settings = new SettingsRepository(db);
+  const refract = new RefractLibrary(settings);
   const finish = (id: string, caption: string, candidate: Candidate) =>
     shares.finish(
       id,
@@ -50,10 +58,10 @@ async function history() {
     [second, "busan"],
   ]);
   const search = async (query: string) => {
-    const page = await listHistory({ summaries: [], query }, { shares });
+    const page = await listHistory({ summaries: [], query }, { shares, refract });
     return page.shares.map((share) => names.get(share.id));
   };
-  return { shares, first, second, search };
+  return { shares, settings, refract, first, second, search };
 }
 
 test("finds a title, an original title, a year, a genre and a keyword", async () => {
@@ -110,4 +118,21 @@ test("the index follows a Retry, new Candidates and a deletion", async () => {
 
   await shares.delete(first);
   expect(await search("amelie")).toEqual([]);
+});
+
+test("a Share whose titles are all on Refract leaves the ones to choose", async () => {
+  const { shares, settings, refract, first, second } = await history();
+  await settings.update({ refract: { apiKey: "rfk_test" } });
+  const data = [
+    { type: "movie", ids: { tmdb: amelie.tmdbId }, status: "completed" },
+    // Another title: a TV show with the other movie's id.
+    { type: "show", ids: { tmdb: busan.tmdbId }, status: "planned" },
+  ];
+  fakeFetch({ "/v1/library": { data, next_cursor: null, has_more: false } });
+
+  const toChoose = await listHistory({ summaries: ["TO_CHOOSE"] }, { shares, refract });
+  expect(toChoose.shares.map((share) => share.id)).toEqual([second]);
+  expect(Object.fromEntries(toChoose.counts)).toEqual({ TO_CHOOSE: 1, ON_REFRACT: 1 });
+  const onRefract = await listHistory({ summaries: ["ON_REFRACT"] }, { shares, refract });
+  expect(onRefract.shares.map((share) => share.id)).toEqual([first]);
 });

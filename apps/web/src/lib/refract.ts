@@ -10,6 +10,10 @@ export const REFRACT_LABELS: Record<RefractStatus, string> = {
   [RefractStatus.DROPPED]: "Dropped",
 };
 
+export function isWatched(status: RefractStatus | undefined): boolean {
+  return status === RefractStatus.COMPLETED || status === RefractStatus.UP_TO_DATE;
+}
+
 // A movie and a TV show can share a TMDB id: the type counts too.
 export function refractStatusOf(
   candidate: Pick<Candidate, "tmdbId" | "type">,

@@ -1,12 +1,17 @@
 import { MediaType, RefractStatus } from "@spotarr/contract";
-import { listRefractTitles } from "../../domain/refract/use-cases/list-refract-titles";
+import type { RefractLibrary } from "../../domain/refract/library";
+import { markWatched } from "../../domain/refract/use-cases/mark-watched";
 import type { SettingsRepository } from "../../domain/settings/repository";
+import { SpotarrError } from "../../errors";
 import type { Rpcs } from "./types";
 
-export function refractRpcs(settings: SettingsRepository): Rpcs<"listRefractTitles"> {
+export function refractRpcs(
+  settings: SettingsRepository,
+  refract: RefractLibrary,
+): Rpcs<"listRefractTitles" | "markWatched"> {
   return {
     listRefractTitles: async () => {
-      const titles = await listRefractTitles(settings);
+      const titles = await refract.titles();
       return {
         titles: titles.map(({ tmdbId, type, status }) => ({
           tmdbId,
@@ -15,7 +20,19 @@ export function refractRpcs(settings: SettingsRepository): Rpcs<"listRefractTitl
         })),
       };
     },
+
+    markWatched: async (req) => {
+      await markWatched({ tmdbId: req.tmdbId, type: mediaTypeOf(req.type) }, settings);
+      refract.forget();
+      return {};
+    },
   };
+}
+
+function mediaTypeOf(type: MediaType): "MOVIE" | "TV" {
+  if (type === MediaType.MOVIE) return "MOVIE";
+  if (type === MediaType.TV) return "TV";
+  throw new SpotarrError("invalid_input", "type must be MOVIE or TV");
 }
 
 const STATUSES: Record<string, RefractStatus> = {

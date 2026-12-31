@@ -5,6 +5,7 @@ const SUMMARY_LABELS: Record<Summary, string> = {
   [Summary.UNSPECIFIED]: "",
   [Summary.IN_PROGRESS]: "In progress",
   [Summary.TO_CHOOSE]: "To choose",
+  [Summary.ON_REFRACT]: "On Refract",
   [Summary.ADDED]: "Added",
   [Summary.REQUESTED]: "Requested",
   // In the library, whether it was there before or came through Spotarr.
@@ -21,6 +22,7 @@ const COLORS: Record<Summary, string> = {
   // Neutral in the mockup: only the spinning icon is colored.
   [Summary.IN_PROGRESS]: "bg-text/8 text-text",
   [Summary.TO_CHOOSE]: "bg-status-ready/12 text-status-ready",
+  [Summary.ON_REFRACT]: "bg-text/8 text-text",
   [Summary.ADDED]: "bg-status-added/12 text-status-added",
   [Summary.REQUESTED]: "bg-status-requested/12 text-status-requested",
   [Summary.ALREADY_PRESENT]: "bg-status-present/12 text-status-present",

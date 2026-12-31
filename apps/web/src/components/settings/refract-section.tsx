@@ -9,7 +9,7 @@ export function RefractSection({ form }: { form: Form }) {
       icon={<Clapperboard aria-hidden className="size-5" />}
       title="Refract"
       description="Send movies and TV shows to Refract's watchlist. Optional."
-      info="Adds a Refract action to rules and buttons. Nothing is downloaded. A title Refract already has shows here as watched or in your list, and keeps its status there. To send everything on its own, add a rule in Automation."
+      info="Adds a Refract action to rules and buttons. Nothing is downloaded. A title Refract already has shows here as watched or in your list, and keeps its status there; the menu beside a title marks it as watched. To send everything on its own, add a rule in Automation."
     >
       <SecretField
         form={form}

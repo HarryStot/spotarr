@@ -77,7 +77,7 @@ The watchlist of Seerr's owner, which JellyTV shows: titles spotted but not down
 _Avoid_: favourites, wishlist, list
 
 **Refract status**:
-Where a title stands on the user's Refract: on the list, being watched, watched… Asked live, never stored, and separate from the Library state: it says what the user watched, not what the library holds.
+Where a title stands on the user's Refract: on the list, being watched, watched… At most a minute old, never stored, and separate from the Library state: it says what the user watched, not what the library holds.
 _Avoid_: watched state, viewed
 
 **Library state**:
@@ -117,7 +117,7 @@ What happened when the Addition was made: added, requested (Seerr), already pres
 _Avoid_: addition result
 
 **Summary**:
-The state of a Share as shown in the history. Derived, never stored: "failed" when its latest Addition failed; the Candidate status of its latest Addition's Candidate when one exists; otherwise the Identification status, where `READY` reads "available" if the best Candidate is `AVAILABLE` or `PARTIAL`, "to choose" otherwise.
+The state of a Share as shown in the history. Derived, never stored: "failed" when its latest Addition failed; the Candidate status of its latest Addition's Candidate when one exists; otherwise the Identification status, where `READY` reads "available" if the best Candidate is `AVAILABLE` or `PARTIAL`, "to choose" otherwise. In the history, "to choose" reads "on Refract" once every Candidate is there.
 _Avoid_: status (alone), global status
 
 **Collection**:

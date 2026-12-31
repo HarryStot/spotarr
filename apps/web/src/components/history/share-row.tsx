@@ -190,18 +190,17 @@ function OneCandidate({ candidate }: { candidate: Candidate }) {
 }
 
 // The badge, with "1/3" when several Candidates were found, and the reason of a
-// failure. Then what Refract has of them, alone when nothing is left to choose.
+// failure. Then what Refract has of them, which says more than "On Refract".
 function Status({ share }: { share: Share }) {
   const several = share.candidates.length > 1 && share.additions.length > 0;
   const reason = share.failureReason;
   const statuses = useRefractStatuses(share.candidates);
   const onRefract = statuses.filter((status) => status !== undefined);
   const [first] = onRefract;
-  const allOnRefract = onRefract.length > 0 && onRefract.length === share.candidates.length;
   return (
     <div className="min-w-0">
       <div className="flex flex-wrap gap-1.5">
-        {!(share.summary === Summary.TO_CHOOSE && allOnRefract) && (
+        {!(share.summary === Summary.ON_REFRACT && first !== undefined) && (
           <StatusBadge
             summary={share.summary}
             detail={several ? `${share.addedCount}/${share.candidates.length}` : undefined}

@@ -70,8 +70,11 @@ service SpotarrService {
   // A title's page in another app (Settings → Connections → App link).
   rpc GetAppLink(GetAppLinkRequest) returns (GetAppLinkResponse);
   // Every title the user has on Refract, with its status there: on the
-  // watchlist, watched… Asked live, never stored. Empty when Refract is not set.
+  // watchlist, watched… At most a minute old, never stored. Empty when Refract is not set.
   rpc ListRefractTitles(ListRefractTitlesRequest) returns (ListRefractTitlesResponse);
+  // Marks a title as watched on Refract, today, whether it was there or not. A
+  // TV show with episodes to come is marked up to date.
+  rpc MarkWatched(MarkWatchedRequest) returns (MarkWatchedResponse);
 }
 
 message CheckDependenciesRequest {}
@@ -414,6 +417,13 @@ message GetAppLinkResponse {
   optional AppLink link = 1;
 }
 
+message MarkWatchedRequest {
+  int32 tmdb_id = 1;
+  MediaType type = 2;
+}
+
+message MarkWatchedResponse {}
+
 message ListRefractTitlesRequest {}
 
 message ListRefractTitlesResponse {
@@ -658,6 +668,8 @@ enum Summary {
   SUMMARY_ALREADY_PRESENT = 5;
   SUMMARY_NO_MATCH = 6;
   SUMMARY_FAILED = 7;
+  // To choose, but every Candidate is already on Refract. Only in ListShares.
+  SUMMARY_ON_REFRACT = 8;
 }
 
 message CreateShareRequest {

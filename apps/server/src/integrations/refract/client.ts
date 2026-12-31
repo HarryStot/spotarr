@@ -50,24 +50,55 @@ export async function addToRefractWatchlist(
   config: RefractConfig,
   title: { tmdbId: number; type: "MOVIE" | "TV" },
 ): Promise<{ added: boolean }> {
-  // Refract names titles by its own ids: ask for the one of this TMDB id. A title
-  // nobody tracks yet is created there, which can take a while.
-  const kind = title.type === "TV" ? "show" : "movie";
-  const search = await call(config, "GET", `/search/tmdb/${title.tmdbId}?type=${kind}`);
-  if (!search.ok) throw await refusal(search);
-  const id = Found.parse(await search.json()).data[0]?.ids.refract;
-  if (!id) throw new SpotarrError("not_found", "Refract does not know this title");
-
-  const answer = await call(config, "PUT", `/watchlist/${encodeURIComponent(id)}`);
+  const id = await refractIdOf(config, title);
+  const answer = await call(config, "PUT", `/watchlist/${id}`);
   if (answer.ok) return { added: answer.status === 201 };
   if ((await codeOf(answer.clone())) === "IN_LIBRARY") return { added: false };
   throw await refusal(answer);
 }
 
-function call({ apiKey }: RefractConfig, method: "GET" | "PUT", path: string): Promise<Response> {
+// Marks a title as watched, as Refract's own status picker does: a movie gets a
+// first watch, dated now. A TV show with episodes to come cannot be "completed":
+// it is "up_to_date".
+export async function markWatchedOnRefract(
+  config: RefractConfig,
+  title: { tmdbId: number; type: "MOVIE" | "TV" },
+): Promise<void> {
+  const path = `/library/${await refractIdOf(config, title)}`;
+  let answer = await call(config, "PUT", path, { status: "completed" });
+  if (answer.status === 422 && title.type === "TV") {
+    answer = await call(config, "PUT", path, { status: "up_to_date" });
+  }
+  if (!answer.ok) throw await refusal(answer);
+}
+
+// Refract names titles by its own ids: ask for the one of this TMDB id. A title
+// nobody tracks yet is created there, which can take a while.
+async function refractIdOf(
+  config: RefractConfig,
+  title: { tmdbId: number; type: "MOVIE" | "TV" },
+): Promise<string> {
+  const kind = title.type === "TV" ? "show" : "movie";
+  const search = await call(config, "GET", `/search/tmdb/${title.tmdbId}?type=${kind}`);
+  if (!search.ok) throw await refusal(search);
+  const id = Found.parse(await search.json()).data[0]?.ids.refract;
+  if (!id) throw new SpotarrError("not_found", "Refract does not know this title");
+  return encodeURIComponent(id);
+}
+
+function call(
+  { apiKey }: RefractConfig,
+  method: "GET" | "PUT",
+  path: string,
+  body?: object,
+): Promise<Response> {
   return fetch(API + path, {
     method,
-    headers: { Authorization: `Bearer ${apiKey}` },
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      ...(body && { "Content-Type": "application/json" }),
+    },
+    body: body && JSON.stringify(body),
     signal: AbortSignal.timeout(20_000),
   }).catch(unreachable);
 }

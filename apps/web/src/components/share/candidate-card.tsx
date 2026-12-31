@@ -11,8 +11,9 @@ import {
 } from "@spotarr/contract";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { BookmarkCheck, ChevronDown, ExternalLink, Play } from "lucide-react";
+import { BookmarkCheck, ChevronDown, ExternalLink, Eye, Play } from "lucide-react";
 import { ACTION_BUTTONS, shareActions } from "../../lib/actions";
+import { isWatched } from "../../lib/refract";
 import { useRefractStatuses } from "../../queries/refract";
 import { settingsQuery } from "../../queries/settings";
 import { appLinkQuery, watchLinksQuery } from "../../queries/shares";
@@ -113,7 +114,11 @@ function BestMatchActions({
   const [main, ...others] = actions;
   const [first, ...more] = links;
   const [refractStatus] = useRefractStatuses([candidate]);
+  const canMarkWatched = useCanMarkWatched(candidate);
   const canAdd = candidate.status === CandidateStatus.CAN_ADD;
+  const showMain = canAdd && !first && main !== undefined;
+  // Without a main button, the menu stands alone under the rest.
+  const menuActions = canAdd ? actions : [];
 
   return (
     <div className="flex flex-col gap-2">
@@ -145,16 +150,16 @@ function BestMatchActions({
             <span className="sr-only">(watch there, opens a new tab)</span>
           </a>
         ))}
-        {canAdd && !first && main !== undefined && (
+        {showMain && (
           <div className="flex">
             <ActionButton
               share={share}
               candidate={candidate}
               action={main}
               look="main"
-              joined={others.length > 0}
+              joined={others.length > 0 || canMarkWatched}
             />
-            {others.length > 0 && (
+            {(others.length > 0 || canMarkWatched) && (
               <ActionsMenu share={share} candidate={candidate} actions={others} trigger="joined" />
             )}
           </div>
@@ -164,9 +169,9 @@ function BestMatchActions({
         {!canAdd && <Status candidate={candidate} />}
         {!first && <AppLinkButton candidate={candidate} look="big" />}
       </div>
-      {canAdd && first && actions.length > 0 && (
+      {!showMain && (menuActions.length > 0 || canMarkWatched) && (
         <div className="self-center md:self-start">
-          <ActionsMenu share={share} candidate={candidate} actions={actions} trigger="text" />
+          <ActionsMenu share={share} candidate={candidate} actions={menuActions} trigger="text" />
         </div>
       )}
       {candidate.failure && <p className="text-sm text-status-error">{candidate.failure}</p>}
@@ -261,8 +266,34 @@ const MENU_TRIGGERS = {
   text: "flex items-center gap-1 text-sm text-text-muted underline hover:text-text",
 };
 
-// Actions in a menu under a ▾: the page keeps one clear button, every Action
-// stays one tap away. A native popover, placed under its trigger like the
+// Tells Refract the user has seen this title. In the menu only: a tap by mistake
+// would log a watch there.
+function MarkWatchedButton({ candidate }: { candidate: Candidate }) {
+  const queryClient = useQueryClient();
+  const mark = useMutation(SpotarrService.method.markWatched, {
+    onSuccess: () => queryClient.invalidateQueries(),
+  });
+  let text = "Mark as watched on Refract";
+  if (mark.isPending) text = "Marking…";
+  if (mark.error) text = "Try again";
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => mark.mutate({ tmdbId: candidate.tmdbId, type: candidate.type })}
+        disabled={mark.isPending}
+        className={BUTTON_LOOKS.item}
+      >
+        <Eye aria-hidden className="size-4" />
+        {text}
+      </button>
+      {mark.error && <p className="px-3 py-1 text-sm text-status-error">{mark.error.message}</p>}
+    </>
+  );
+}
+
+// Actions in a menu under a ▾, then "Mark as watched": the page keeps one clear
+// button, every Action stays one tap away. A native popover, placed under its trigger like the
 // Services one (inset-auto undoes a popover's default inset: 0, which pins it
 // left); it flips above when there is no room below.
 function ActionsMenu({
@@ -276,6 +307,7 @@ function ActionsMenu({
   actions: RuleAction[];
   trigger: keyof typeof MENU_TRIGGERS;
 }) {
+  const canMarkWatched = useCanMarkWatched(candidate);
   const id = `actions-${MediaType[candidate.type]}-${candidate.tmdbId}`;
   return (
     <>
@@ -304,6 +336,7 @@ function ActionsMenu({
             look="item"
           />
         ))}
+        {canMarkWatched && <MarkWatchedButton candidate={candidate} />}
       </div>
     </>
   );
@@ -368,12 +401,7 @@ function OtherCandidate({ share, candidate }: { share: Share; candidate: Candida
           </a>
         ))}
         <AppLinkButton candidate={candidate} look="small" />
-        {/* A link to watch it already says it is in the library. */}
-        {!(candidate.status === CandidateStatus.ALREADY_PRESENT && links.length > 0) && (
-          <div className="shrink-0">
-            <SmallAction share={share} candidate={candidate} />
-          </div>
-        )}
+        <SmallAction share={share} candidate={candidate} hasLinks={links.length > 0} />
       </div>
     </li>
   );
@@ -381,20 +409,32 @@ function OtherCandidate({ share, candidate }: { share: Share; candidate: Candida
 
 // Where it stands on Refract, if it is there. Then the main Action, an icon alone
 // on a phone and a word beside it from md up, and the others in a menu.
-function SmallAction({ share, candidate }: { share: Share; candidate: Candidate }) {
+function SmallAction({
+  share,
+  candidate,
+  hasLinks,
+}: {
+  share: Share;
+  candidate: Candidate;
+  hasLinks: boolean;
+}) {
   const actions = useShareActions(candidate);
   const [main, ...others] = actions;
   const [refractStatus] = useRefractStatuses([candidate]);
+  const canMarkWatched = useCanMarkWatched(candidate);
   const canAdd = candidate.status === CandidateStatus.CAN_ADD;
+  // A link to watch it already says it is in the library.
+  const showStatus = !canAdd && !(candidate.status === CandidateStatus.ALREADY_PRESENT && hasLinks);
+  const menuActions = canAdd ? others : [];
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex shrink-0 items-center gap-1.5">
       {refractStatus !== undefined && <RefractBadge status={refractStatus} />}
-      {!canAdd && <Status candidate={candidate} />}
+      {showStatus && <Status candidate={candidate} />}
       {canAdd && main !== undefined && (
         <ActionButton share={share} candidate={candidate} action={main} look="smallMain" />
       )}
-      {canAdd && others.length > 0 && (
-        <ActionsMenu share={share} candidate={candidate} actions={others} trigger="small" />
+      {(menuActions.length > 0 || canMarkWatched) && (
+        <ActionsMenu share={share} candidate={candidate} actions={menuActions} trigger="small" />
       )}
     </div>
   );
@@ -476,6 +516,13 @@ function useShareActions(candidate: Candidate): RuleAction[] {
   const actions = shareActions(data?.settings, candidate.type);
   if (refractStatus === undefined) return actions;
   return actions.filter((action) => action !== RuleAction.REFRACT_WATCHLIST);
+}
+
+// Refract is set, and does not have the title as watched yet.
+function useCanMarkWatched(candidate: Candidate): boolean {
+  const { data } = useQuery(settingsQuery());
+  const [refractStatus] = useRefractStatuses([candidate]);
+  return Boolean(data?.settings?.refract?.apiKey) && !isWatched(refractStatus);
 }
 
 // Adds the Candidate through Seerr, requested or in its watchlist, then

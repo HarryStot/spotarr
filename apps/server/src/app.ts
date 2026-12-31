@@ -24,6 +24,7 @@ import { streamingRpcs } from "./api/rpc/streaming";
 import { seerrWebhook } from "./api/seerr-webhook";
 import type { RuleRepository } from "./domain/auto-add/repository";
 import type { InstagramInbox } from "./domain/instagram/repository";
+import { RefractLibrary } from "./domain/refract/library";
 import type { SettingsRepository } from "./domain/settings/repository";
 import type { ShareRepository } from "./domain/shares/repository";
 import { log } from "./log";
@@ -43,16 +44,17 @@ export type AppDeps = {
 // routes meant to be open to the internet). index.ts adds the web UI after them.
 // Each file in api/rpc/ implements the RPCs of one domain.
 export function createApp({ apiToken, settings, shares, rules, inbox }: AppDeps): Hono {
+  const refract = new RefractLibrary(settings);
   const rpc = connectHandler({ interceptors: [errorsToConnect] }, (router) =>
     router.service(SpotarrService, {
       ...authRpcs(apiToken),
       ...statusRpcs(settings, shares),
       ...settingsRpcs(settings, shares),
-      ...shareRpcs(shares, settings),
+      ...shareRpcs(shares, settings, refract),
       ...ruleRpcs(rules, shares),
       ...streamingRpcs(settings),
       ...appLinkRpcs(settings),
-      ...refractRpcs(settings),
+      ...refractRpcs(settings, refract),
       ...collectionRpcs(shares, settings),
     }),
   );
@@ -78,7 +80,7 @@ export function createApp({ apiToken, settings, shares, rules, inbox }: AppDeps)
     "/mcp",
     requireMcpToken(async () => (await settings.get()).access.mcpToken),
   );
-  app.post("/mcp", mcpHandler(shares));
+  app.post("/mcp", mcpHandler(shares, refract));
   // Stateless: no stream to open (GET), no session to end (DELETE).
   app.on(["GET", "DELETE"], "/mcp", (c) => c.body(null, 405, { Allow: "POST" }));
   app.use("/seerr/*", logRequest);

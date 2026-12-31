@@ -10,6 +10,7 @@ const FILTERS = [
   Summary.REQUESTED,
   Summary.ALREADY_PRESENT,
   Summary.TO_CHOOSE,
+  Summary.ON_REFRACT,
   Summary.NO_MATCH,
   Summary.FAILED,
 ];
@@ -20,6 +21,7 @@ const DOTS: Record<Summary, string> = {
   [Summary.UNSPECIFIED]: "",
   [Summary.IN_PROGRESS]: "bg-status-progress",
   [Summary.TO_CHOOSE]: "bg-status-ready",
+  [Summary.ON_REFRACT]: "bg-status-requested",
   [Summary.ADDED]: "bg-status-added",
   [Summary.REQUESTED]: "bg-status-requested",
   [Summary.ALREADY_PRESENT]: "bg-status-present",

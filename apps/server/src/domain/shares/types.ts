@@ -50,6 +50,8 @@ type AdditionStatus = "ADDED" | "REQUESTED" | "ALREADY_PRESENT" | "FAILED";
 export type Summary =
   | "IN_PROGRESS"
   | "TO_CHOOSE"
+  // Only in the history: see rules/on-refract.ts.
+  | "ON_REFRACT"
   | "ADDED"
   | "REQUESTED"
   | "ALREADY_PRESENT"

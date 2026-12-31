@@ -4,7 +4,7 @@ slug: spotarr
 description: Share a reel from your phone, find the movie or TV show in it
 url: https://github.com/HarryStot/spotarr
 # Also the image's tag. Raise it to release: Home Assistant only offers an update when it changes.
-version: "2026.12.3"
+version: "2026.12.4"
 image: ghcr.io/harrystot/spotarr
 arch:
   - aarch64

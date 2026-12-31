@@ -1,5 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
+import type { RefractLibrary } from "../../domain/refract/library";
 import type { ShareRepository } from "../../domain/shares/repository";
 import { candidateStatusOf } from "../../domain/shares/rules/summary";
 import type { Share } from "../../domain/shares/types";
@@ -8,6 +9,7 @@ import { listHistory } from "../../domain/shares/use-cases/list-history";
 const SUMMARIES = [
   "IN_PROGRESS",
   "TO_CHOOSE",
+  "ON_REFRACT",
   "ADDED",
   "REQUESTED",
   "ALREADY_PRESENT",
@@ -41,6 +43,7 @@ const ListSharesInput = {
     .optional()
     .describe(`Only the Shares whose summary is one of these; all when absent. A Share's summary:
 - TO_CHOOSE: identified, nothing added yet; the user has not picked a Candidate.
+- ON_REFRACT: nothing added from Spotarr, but every Candidate is already on the user's Refract (their tracker): on the list, watched…
 - REQUESTED: a Candidate was requested through Seerr; it is or will be in the library.
 - ALREADY_PRESENT: the library already had the best Candidate, or the one picked.
 - ADDED: a Candidate was added to Radarr or Sonarr directly (not used yet).
@@ -68,7 +71,11 @@ Each Share holds its Candidates: the works Spotarr's identification guessed, bes
 - status, where it stands now: REQUESTED when it was requested through Seerr (from this Share, or already before), ADDED when added to Radarr or Sonarr directly (not used yet), ALREADY_PRESENT when it is in the library (all or some seasons), CAN_ADD when it is not in the library.
 - libraryState: where the library stands, as Seerr last reported: ABSENT, REQUESTED, PARTIAL (some seasons) or AVAILABLE.`;
 
-export function registerListShares(server: McpServer, shares: ShareRepository): void {
+export function registerListShares(
+  server: McpServer,
+  shares: ShareRepository,
+  refract: RefractLibrary,
+): void {
   server.registerTool(
     "list_shares",
     {
@@ -87,7 +94,7 @@ export function registerListShares(server: McpServer, shares: ShareRepository): 
           genres: input.genres,
           keywords: input.keywords,
         },
-        { shares },
+        { shares, refract },
       );
       const answer = { shares: page.shares.map(shareForMcp), nextCursor: page.nextCursor };
       return { content: [{ type: "text", text: JSON.stringify(answer) }] };
