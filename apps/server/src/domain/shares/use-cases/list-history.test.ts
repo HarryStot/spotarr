@@ -124,9 +124,14 @@ test("a Share whose titles are all on Refract leaves the ones to choose", async 
   const { shares, settings, refract, first, second } = await history();
   await settings.update({ refract: { apiKey: "rfk_test" } });
   const data = [
-    { type: "movie", ids: { tmdb: amelie.tmdbId }, status: "completed" },
+    {
+      type: "movie",
+      ids: { refract: "a", tmdb: amelie.tmdbId },
+      title: "Amélie",
+      status: "completed",
+    },
     // Another title: a TV show with the other movie's id.
-    { type: "show", ids: { tmdb: busan.tmdbId }, status: "planned" },
+    { type: "show", ids: { refract: "b", tmdb: busan.tmdbId }, title: "Busan", status: "planned" },
   ];
   fakeFetch({ "/v1/library": { data, next_cursor: null, has_more: false } });
 

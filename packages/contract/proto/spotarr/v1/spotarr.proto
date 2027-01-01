@@ -77,6 +77,16 @@ service SpotarrService {
   rpc MarkWatched(MarkWatchedRequest) returns (MarkWatchedResponse);
   // What to suggest when choosing a Refract list for a keyword.
   rpc ListRefractListOptions(ListRefractListOptionsRequest) returns (ListRefractListOptionsResponse);
+
+  // Sorting the whole Refract library into lists, in two steps that go on
+  // without the page: PrepareRefractSort finds a list for each title that is in
+  // none, StartRefractSort puts there the titles the user kept.
+  // GetRefractSort tells how far it is. Kept in memory: a restart forgets it.
+  rpc GetRefractSort(GetRefractSortRequest) returns (GetRefractSortResponse);
+  rpc PrepareRefractSort(PrepareRefractSortRequest) returns (PrepareRefractSortResponse);
+  rpc StartRefractSort(StartRefractSortRequest) returns (StartRefractSortResponse);
+  // What is done stays done.
+  rpc StopRefractSort(StopRefractSortRequest) returns (StopRefractSortResponse);
 }
 
 message CheckDependenciesRequest {}
@@ -442,6 +452,60 @@ message ListRefractListOptionsResponse {
   // The names of the user's lists on Refract. Empty when it is not set or fails.
   repeated string lists = 2;
 }
+
+message GetRefractSortRequest {}
+
+message GetRefractSortResponse {
+  RefractSortStep step = 1;
+  // How many titles are read (PREPARING) or sorted (SORTING, DONE), of how many.
+  int32 done = 2;
+  int32 total = 3;
+  // The titles in no list yet, each with the lists found for it. From READY on.
+  repeated RefractSortTitle titles = 4;
+  // How many titles are in a list already: they are left alone.
+  int32 already_sorted = 5;
+  // Why it stopped, in FAILED.
+  string error = 6;
+}
+
+enum RefractSortStep {
+  REFRACT_SORT_STEP_UNSPECIFIED = 0;
+  // Nothing was asked yet.
+  REFRACT_SORT_STEP_IDLE = 1;
+  REFRACT_SORT_STEP_PREPARING = 2;
+  // Waiting for the user to start. Nothing has changed on Refract.
+  REFRACT_SORT_STEP_READY = 3;
+  REFRACT_SORT_STEP_SORTING = 4;
+  // All sorted, or stopped by the user: `done` tells.
+  REFRACT_SORT_STEP_DONE = 5;
+  REFRACT_SORT_STEP_FAILED = 6;
+}
+
+message RefractSortTitle {
+  // The title's id on Refract.
+  string refract_id = 1;
+  string title = 2;
+  optional int32 year = 3;
+  // By name. Empty when neither its keywords nor its genres gave one.
+  repeated string lists = 4;
+}
+
+message PrepareRefractSortRequest {}
+
+message PrepareRefractSortResponse {}
+
+message StartRefractSortRequest {
+  // The lists of GetRefractSort to leave out.
+  repeated string skipped_lists = 1;
+  // The titles to leave out, by their id on Refract.
+  repeated string skipped_refract_ids = 2;
+}
+
+message StartRefractSortResponse {}
+
+message StopRefractSortRequest {}
+
+message StopRefractSortResponse {}
 
 message KeywordCount {
   string keyword = 1;

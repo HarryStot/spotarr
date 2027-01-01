@@ -25,6 +25,7 @@ import { seerrWebhook } from "./api/seerr-webhook";
 import type { RuleRepository } from "./domain/auto-add/repository";
 import type { InstagramInbox } from "./domain/instagram/repository";
 import { RefractLibrary } from "./domain/refract/library";
+import { RefractSort } from "./domain/refract/sort";
 import type { SettingsRepository } from "./domain/settings/repository";
 import type { ShareRepository } from "./domain/shares/repository";
 import { log } from "./log";
@@ -54,7 +55,7 @@ export function createApp({ apiToken, settings, shares, rules, inbox }: AppDeps)
       ...ruleRpcs(rules, shares),
       ...streamingRpcs(settings),
       ...appLinkRpcs(settings),
-      ...refractRpcs(settings, refract, shares),
+      ...refractRpcs(settings, refract, shares, new RefractSort(settings)),
       ...collectionRpcs(shares, settings),
     }),
   );

@@ -1,6 +1,7 @@
 import { useMutation } from "@connectrpc/connect-query";
 import { type RefractTagList, SpotarrService } from "@spotarr/contract";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { ArrowRight, X } from "lucide-react";
 import { type KeyboardEvent, useState } from "react";
 import { refractListOptionsQuery } from "../../queries/refract";
@@ -65,6 +66,13 @@ export function RefractLists() {
         // A tag has one list: choosing again replaces it.
         onAdd={(tag) => saveAll([...chosen.filter((other) => other.keyword !== tag.keyword), tag])}
       />
+      <p className="text-sm text-text-muted md:col-span-2">
+        To sort what Refract has already, go to{" "}
+        <Link to="/lists" className="font-medium text-accent hover:underline">
+          Lists
+        </Link>
+        .
+      </p>
       {save.error && (
         <p className="text-sm text-status-error md:col-span-2">{save.error.message}</p>
       )}

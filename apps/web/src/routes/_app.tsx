@@ -1,4 +1,5 @@
 import { Code, ConnectError } from "@connectrpc/connect";
+import { useQuery } from "@tanstack/react-query";
 import {
   createFileRoute,
   Link,
@@ -7,13 +8,14 @@ import {
   useLocation,
   useNavigate,
 } from "@tanstack/react-router";
-import { ChartColumn, History, Plus, Settings } from "lucide-react";
+import { ChartColumn, History, ListChecks, Plus, Settings } from "lucide-react";
 import logo from "../assets/logo.svg";
 import { ServicesStatus } from "../components/services-status";
 import { ShareDialog } from "../components/share-dialog";
 import { ThemeButton } from "../components/theme-button";
 import { ToastProvider } from "../components/toast";
 import { queryClient } from "../lib/api";
+import { settingsQuery } from "../queries/settings";
 import { statusQuery } from "../queries/status";
 
 // Every page but /login: the header and the page. Before showing anything, a
@@ -42,15 +44,24 @@ export const Route = createFileRoute("/_app")({
 });
 
 // The header's pages, in a row on a wide screen, in the tab bar on a phone.
-const pages = [
+const PAGES = [
   { to: "/", label: "History", icon: History },
+  { to: "/lists", label: "Lists", icon: ListChecks },
   { to: "/stats", label: "Stats", icon: ChartColumn },
   { to: "/settings", label: "Settings", icon: Settings },
 ] as const;
 
+// Lists are Refract's: no such page until its key is set.
+function usePages() {
+  const { data } = useQuery(settingsQuery());
+  const hasRefract = Boolean(data?.settings?.refract?.apiKey);
+  return PAGES.filter((page) => page.to !== "/lists" || hasRefract);
+}
+
 function AppLayout() {
   const { share } = Route.useSearch();
   const navigate = useNavigate();
+  const pages = usePages();
 
   return (
     <ToastProvider>
@@ -112,6 +123,7 @@ function AppLayout() {
 function TabBar() {
   // A Share's page belongs to the History: its tab stays lit there.
   const onShare = useLocation({ select: (location) => location.pathname.startsWith("/shares/") });
+  const pages = usePages();
 
   return (
     <nav className="pb-safe fixed inset-x-0 bottom-0 z-10 border-t border-border bg-surface sm:hidden">

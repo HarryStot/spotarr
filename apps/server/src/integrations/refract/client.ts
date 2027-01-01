@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { SpotarrError } from "../../errors";
+import { QuotaError, SpotarrError } from "../../errors";
 
 // A personal key of Refract (https://getrefract.app/developers), "rfk_…", with
-// the scopes library:read and library:write.
+// the scopes library:read, library:write, lists:read and lists:write.
 export type RefractConfig = { apiKey: string };
 
 const API = "https://getrefract.app/v1";
@@ -12,7 +12,9 @@ const LibraryPage = z.object({
   data: z.array(
     z.object({
       type: z.string(),
-      ids: z.object({ tmdb: z.number().nullable() }),
+      ids: z.object({ refract: z.string(), tmdb: z.number().nullable() }),
+      title: z.string(),
+      year: z.number().nullish(),
       status: z.string(),
     }),
   ),
@@ -26,10 +28,23 @@ const ListsPage = z.object({
   next_cursor: z.string().nullable(),
   has_more: z.boolean(),
 });
+const ListItemsPage = z.object({
+  data: z.array(z.object({ ids: z.object({ refract: z.string() }) })),
+  next_cursor: z.string().nullish(),
+  has_more: z.boolean(),
+});
 const Problem = z.object({ code: z.string() });
 
 // `status` is Refract's word: "planned" is the watchlist, "completed" is watched…
-export type RefractTitle = { tmdbId: number; type: "MOVIE" | "TV"; status: string };
+// `refractId` is the title's own id there.
+export type RefractTitle = {
+  refractId: string;
+  tmdbId: number;
+  type: "MOVIE" | "TV";
+  title: string;
+  year?: number;
+  status: string;
+};
 
 // Every movie and TV show the user has on Refract, 200 at a time: it has no way
 // to ask for the status of a few TMDB ids at once.
@@ -40,11 +55,18 @@ export async function refractLibrary(config: RefractConfig): Promise<RefractTitl
     const answer = await call(config, "GET", `/library?limit=200${cursor && `&cursor=${cursor}`}`);
     if (!answer.ok) throw await refusal(answer);
     const page = LibraryPage.parse(await answer.json());
-    for (const { type, ids, status } of page.data) {
+    for (const { type, ids, title, year, status } of page.data) {
       if (ids.tmdb === null) continue;
+      const found = {
+        refractId: ids.refract,
+        tmdbId: ids.tmdb,
+        title,
+        year: year ?? undefined,
+        status,
+      };
       // Refract tracks games too.
-      if (type === "movie") titles.push({ tmdbId: ids.tmdb, type: "MOVIE", status });
-      if (type === "show") titles.push({ tmdbId: ids.tmdb, type: "TV", status });
+      if (type === "movie") titles.push({ ...found, type: "MOVIE" });
+      if (type === "show") titles.push({ ...found, type: "TV" });
     }
     if (!page.has_more || !page.next_cursor) return titles;
     cursor = page.next_cursor;
@@ -80,6 +102,21 @@ export async function refractLists(config: RefractConfig): Promise<RefractList[]
   }
 }
 
+// The titles in a list, by their ids on Refract.
+export async function refractListItems(config: RefractConfig, listId: string): Promise<string[]> {
+  const ids: string[] = [];
+  let cursor = "";
+  while (true) {
+    const path = `/lists/${encodeURIComponent(listId)}/items?limit=200`;
+    const answer = await call(config, "GET", path + (cursor && `&cursor=${cursor}`));
+    if (!answer.ok) throw await refusal(answer);
+    const page = ListItemsPage.parse(await answer.json());
+    ids.push(...page.data.map((item) => item.ids.refract));
+    if (!page.has_more || !page.next_cursor) return ids;
+    cursor = page.next_cursor;
+  }
+}
+
 // Puts a title, by its id on Refract, in each of these lists. A list that does
 // not exist is created, private. Gives the lists' names as Refract has them.
 export async function addToRefractLists(
@@ -91,25 +128,34 @@ export async function addToRefractLists(
   const filled: string[] = [];
   for (const name of names) {
     const known = existing.find((list) => sameName(list.name, name));
-    const list = known ?? (await createList(config, name));
-    const path = `/lists/${encodeURIComponent(list.id)}/items/${titleId}`;
-    const answer = await call(config, "PUT", path);
-    // Another edition of the title may be there: as good as this one.
-    const isThere = answer.status === 409;
-    if (!answer.ok && !isThere) throw await refusal(answer);
+    const list = known ?? (await createRefractList(config, name));
+    await putInRefractList(config, list.id, titleId);
     filled.push(list.name);
   }
   return filled;
 }
 
-async function createList(config: RefractConfig, name: string): Promise<RefractList> {
+export async function putInRefractList(
+  config: RefractConfig,
+  listId: string,
+  titleId: string,
+): Promise<void> {
+  const path = `/lists/${encodeURIComponent(listId)}/items/${encodeURIComponent(titleId)}`;
+  const answer = await call(config, "PUT", path);
+  // Another edition of the title may be there: as good as this one.
+  const isThere = answer.status === 409;
+  if (!answer.ok && !isThere) throw await refusal(answer);
+}
+
+// A new list, private.
+export async function createRefractList(config: RefractConfig, name: string): Promise<RefractList> {
   const answer = await call(config, "POST", "/lists", { name });
   if (!answer.ok) throw await refusal(answer);
   return ListSchema.parse(await answer.json());
 }
 
 // "xmas" is the list "XMas 🎄": only letters and digits count.
-function sameName(a: string, b: string): boolean {
+export function sameName(a: string, b: string): boolean {
   const plain = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "") || name;
   return plain(a) === plain(b);
 }
@@ -175,7 +221,16 @@ async function refusal(res: Response): Promise<SpotarrError> {
   if (res.status === 403) {
     return new SpotarrError(
       "unavailable",
-      "Refract's key lacks a right: it needs library:read and library:write",
+      "Refract's key lacks a right: it needs library and lists, read and write",
+    );
+  }
+  if (res.status === 429) {
+    // In seconds. Refract counts calls by the minute.
+    const seconds = Number(res.headers.get("Retry-After")) || 60;
+    return new QuotaError(
+      "Refract wants fewer calls: try again in a minute",
+      new Date(Date.now() + seconds * 1000),
+      false,
     );
   }
   const code = await codeOf(res);

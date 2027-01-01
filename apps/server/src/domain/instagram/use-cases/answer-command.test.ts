@@ -55,7 +55,8 @@ async function chat(...reels: Candidate[][]) {
     if (pathname === "/v1/library") {
       const data = [...onRefract].map(([tmdb, status]) => ({
         type: "movie",
-        ids: { tmdb },
+        ids: { refract: `id${tmdb}`, tmdb },
+        title: "A movie",
         status,
       }));
       return Response.json({ data, next_cursor: null, has_more: false });

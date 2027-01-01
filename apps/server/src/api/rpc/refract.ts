@@ -1,5 +1,6 @@
-import { MediaType, RefractStatus } from "@spotarr/contract";
+import { MediaType, RefractSortStep, RefractStatus } from "@spotarr/contract";
 import type { RefractLibrary } from "../../domain/refract/library";
+import type { RefractSort } from "../../domain/refract/sort";
 import { listRefractListOptions } from "../../domain/refract/use-cases/list-refract-list-options";
 import { markWatched } from "../../domain/refract/use-cases/mark-watched";
 import type { SettingsRepository } from "../../domain/settings/repository";
@@ -11,7 +12,16 @@ export function refractRpcs(
   settings: SettingsRepository,
   refract: RefractLibrary,
   shares: ShareRepository,
-): Rpcs<"listRefractTitles" | "markWatched" | "listRefractListOptions"> {
+  sort: RefractSort,
+): Rpcs<
+  | "listRefractTitles"
+  | "markWatched"
+  | "listRefractListOptions"
+  | "getRefractSort"
+  | "prepareRefractSort"
+  | "startRefractSort"
+  | "stopRefractSort"
+> {
   return {
     listRefractTitles: async () => {
       const titles = await refract.titles();
@@ -31,6 +41,26 @@ export function refractRpcs(
     },
 
     listRefractListOptions: () => listRefractListOptions(shares, settings),
+
+    getRefractSort: () => {
+      const { step, ...progress } = sort.progress();
+      return { step: RefractSortStep[step], ...progress };
+    },
+
+    prepareRefractSort: async () => {
+      await sort.prepare();
+      return {};
+    },
+
+    startRefractSort: async (req) => {
+      await sort.start({ lists: req.skippedLists, refractIds: req.skippedRefractIds });
+      return {};
+    },
+
+    stopRefractSort: () => {
+      sort.stop();
+      return {};
+    },
   };
 }
 

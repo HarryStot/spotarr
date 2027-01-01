@@ -239,6 +239,13 @@ export class Tmdb {
     return (items ?? []).map((k) => k.name).filter((name) => name !== undefined);
   }
 
+  // A title's genres in English, whatever the language asked: to compare, not to show.
+  async englishGenres(type: TmdbTitle["type"], id: number): Promise<string[]> {
+    const inEnglish = new Tmdb({ token: this.config.token, language: "en-US" });
+    const found = type === "MOVIE" ? await inEnglish.movie(id) : await inEnglish.show(id);
+    return found?.genres ?? [];
+  }
+
   // The TVDB id of a TV show, the one Sonarr knows it by. None when TMDB has
   // no show under this id, or no TVDB id for it.
   async tvdbId(id: number): Promise<number | undefined> {

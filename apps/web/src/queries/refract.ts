@@ -1,5 +1,10 @@
 import { createQueryOptions } from "@connectrpc/connect-query";
-import { type Candidate, type RefractStatus, SpotarrService } from "@spotarr/contract";
+import {
+  type Candidate,
+  RefractSortStep,
+  type RefractStatus,
+  SpotarrService,
+} from "@spotarr/contract";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { transport } from "../lib/api";
 import { refractStatusOf } from "../lib/refract";
@@ -27,4 +32,16 @@ export function refractListOptionsQuery() {
     ...createQueryOptions(SpotarrService.method.listRefractListOptions, {}, { transport }),
     retry: false,
   });
+}
+
+// Where the sorting of the Refract library is. Asked again every second while it runs.
+export function refractSortQuery() {
+  return queryOptions({
+    ...createQueryOptions(SpotarrService.method.getRefractSort, {}, { transport }),
+    refetchInterval: ({ state }) => (isRunning(state.data?.step) ? 1_000 : false),
+  });
+}
+
+function isRunning(step: RefractSortStep | undefined): boolean {
+  return step === RefractSortStep.PREPARING || step === RefractSortStep.SORTING;
 }

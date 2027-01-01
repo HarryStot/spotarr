@@ -16,20 +16,40 @@ test("the whole library is read, page after page, movies and TV shows only", asy
   fakeFetch({
     "/v1/library": (url) => {
       if (url.searchParams.get("cursor") === "next") {
-        const data = [{ type: "show", ids: { tmdb: 95396 }, status: "up_to_date" }];
+        const data = [
+          {
+            type: "show",
+            ids: { refract: "b", tmdb: 95396 },
+            title: "Severance",
+            status: "up_to_date",
+          },
+        ];
         return { data, next_cursor: null, has_more: false };
       }
       const data = [
-        { type: "movie", ids: { tmdb: 603 }, status: "completed" },
-        { type: "game", ids: { tmdb: null }, status: "planned" },
+        {
+          type: "movie",
+          ids: { refract: "a", tmdb: 603 },
+          title: "The Matrix",
+          year: 1999,
+          status: "completed",
+        },
+        { type: "game", ids: { refract: "g", tmdb: null }, title: "Hades", status: "planned" },
       ];
       return { data, next_cursor: "next", has_more: true };
     },
   });
 
   expect(await (await libraryWith("rfk_test")).titles()).toEqual([
-    { tmdbId: 603, type: "MOVIE", status: "completed" },
-    { tmdbId: 95396, type: "TV", status: "up_to_date" },
+    {
+      refractId: "a",
+      tmdbId: 603,
+      type: "MOVIE",
+      title: "The Matrix",
+      year: 1999,
+      status: "completed",
+    },
+    { refractId: "b", tmdbId: 95396, type: "TV", title: "Severance", status: "up_to_date" },
   ]);
 });
 

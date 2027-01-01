@@ -142,7 +142,7 @@ test("a refusal says what to do", async () => {
   await expect(addToRefract(id, show, deps)).rejects.toThrow("refused the key");
   mock.restore();
   fakeFetch({ "/v1/search/tmdb/95396": 403 });
-  await expect(addToRefract(id, show, deps)).rejects.toThrow("library:write");
+  await expect(addToRefract(id, show, deps)).rejects.toThrow("read and write");
   mock.restore();
   fakeFetch({ "/v1/search/tmdb/95396": { data: [] } });
   await expect(addToRefract(id, show, deps)).rejects.toThrow("does not know");

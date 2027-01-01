@@ -79,6 +79,9 @@ _Avoid_: favourites, wishlist, list
 **Refract list**:
 A list the user keeps on Refract, chosen for a keyword in the settings: a title added to Refract with that keyword goes there too. Created when missing, private.
 
+**Refract sort**:
+Putting the titles of the Refract library that are in no Refract list into some, when the user asks: those of their keywords, else the one of their main genre. Prepared first, for the user to check, then started. Kept in memory.
+
 **Refract status**:
 Where a title stands on the user's Refract: on the list, being watched, watched… At most a minute old, never stored, and separate from the Library state: it says what the user watched, not what the library holds.
 _Avoid_: watched state, viewed
