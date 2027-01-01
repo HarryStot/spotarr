@@ -28,7 +28,7 @@ export function EmptyHistory({ filtered, onClear }: { filtered: boolean; onClear
     <Empty
       icon={<ScanSearch aria-hidden className="size-7" />}
       title="No shares yet"
-      text="Spotarr finds the films and shows a link is about, and adds them to your library."
+      text="ClipCue finds the films and shows a link is about, and adds them to your library."
     >
       <ol className="grid w-full max-w-2xl grid-cols-1 gap-3 text-left sm:grid-cols-3">
         <Step
@@ -39,7 +39,7 @@ export function EmptyHistory({ filtered, onClear }: { filtered: boolean; onClear
         <Step
           icon={<ScanSearch aria-hidden className="size-4" />}
           number={2}
-          text="Spotarr reads it and finds the titles"
+          text="ClipCue reads it and finds the titles"
         />
         <Step
           icon={<SquarePlus aria-hidden className="size-4" />}

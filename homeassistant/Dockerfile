@@ -1,4 +1,4 @@
-# The Home Assistant app: Spotarr's image, plus Tailscale. GitHub builds it, not Home Assistant.
+# The Home Assistant app: ClipCue's image, plus Tailscale. GitHub builds it, not Home Assistant.
 ARG SPOTARR_IMAGE
 FROM tailscale/tailscale:v1.106.6 AS tailscale
 

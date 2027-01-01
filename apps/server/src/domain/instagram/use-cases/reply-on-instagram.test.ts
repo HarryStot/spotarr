@@ -80,7 +80,7 @@ test("a reel already identified is answered at once", async () => {
   expect(sent(fetch)).toHaveLength(2);
 });
 
-test("Spotarr's own reply coming back is not read", async () => {
+test("ClipCue's own reply coming back is not read", async () => {
   const deps = await setUp();
   const fetch = fakeFetch({});
   await receiveMessages([{ mid: "r1", is_echo: true, text: "Heat (1995)" }], deps);

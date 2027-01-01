@@ -24,7 +24,7 @@ const ListSharesInput = {
     .array(z.string())
     .optional()
     .describe(
-      'Only the Shares with at least one Candidate of one of these genres. Use the exact names list_genres gives, in Spotarr\'s language: ["Comédie"], not ["Comedy"].',
+      'Only the Shares with at least one Candidate of one of these genres. Use the exact names list_genres gives, in ClipCue\'s language: ["Comédie"], not ["Comedy"].',
     ),
   keywords: z
     .array(z.string())
@@ -43,7 +43,7 @@ const ListSharesInput = {
     .optional()
     .describe(`Only the Shares whose summary is one of these; all when absent. A Share's summary:
 - TO_CHOOSE: identified, nothing added yet; the user has not picked a Candidate.
-- ON_REFRACT: nothing added from Spotarr, but every Candidate is already on the user's Refract (their tracker): on the list, watched…
+- ON_REFRACT: nothing added from ClipCue, but every Candidate is already on the user's Refract (their tracker): on the list, watched…
 - REQUESTED: a Candidate was requested through Seerr; it is or will be in the library.
 - ALREADY_PRESENT: the library already had the best Candidate, or the one picked.
 - ADDED: a Candidate was added to Radarr or Sonarr directly (not used yet).
@@ -65,9 +65,9 @@ E.g. ["TO_CHOOSE"] for what was shared but never added.`),
     ),
 };
 
-const DESCRIPTION = `Lists what the user shared to Spotarr (links to videos, articles or films' pages, screenshots, text), newest first, with the movies and TV shows each Share was identified as. Read-only. Filters combine: a Share must pass all of them.
+const DESCRIPTION = `Lists what the user shared to ClipCue (links to videos, articles or films' pages, screenshots, text), newest first, with the movies and TV shows each Share was identified as. Read-only. Filters combine: a Share must pass all of them.
 
-Each Share holds its Candidates: the works Spotarr's identification guessed, best first, with a confidence from 0 to 1. One Share often has several guesses, of which one or none is right. A Candidate carries its TMDB type (MOVIE or TV), year, genres, keywords (TMDB's tags, in English: "detective"), rating out of 10 and votes, overview (the synopsis), and:
+Each Share holds its Candidates: the works ClipCue's identification guessed, best first, with a confidence from 0 to 1. One Share often has several guesses, of which one or none is right. A Candidate carries its TMDB type (MOVIE or TV), year, genres, keywords (TMDB's tags, in English: "detective"), rating out of 10 and votes, overview (the synopsis), and:
 - status, where it stands now: REQUESTED when it was requested through Seerr (from this Share, or already before), ADDED when added to Radarr or Sonarr directly (not used yet), ALREADY_PRESENT when it is in the library (all or some seasons), CAN_ADD when it is not in the library.
 - libraryState: where the library stands, as Seerr last reported: ABSENT, REQUESTED, PARTIAL (some seasons) or AVAILABLE.`;
 
@@ -79,7 +79,7 @@ export function registerListShares(
   server.registerTool(
     "list_shares",
     {
-      title: "List Spotarr's Shares",
+      title: "List ClipCue's Shares",
       description: DESCRIPTION,
       inputSchema: ListSharesInput,
       annotations: { readOnlyHint: true, openWorldHint: false },

@@ -25,7 +25,7 @@ test("nothing shared gives nothing", () => {
   expect(shareInputOf({ text: "  " })).toBeUndefined();
 });
 
-test("after the sign-in, only a page of Spotarr is opened", () => {
+test("after the sign-in, only a page of ClipCue is opened", () => {
   expect(safeNext("/share?text=x")).toBe("/share?text=x");
   for (const next of ["https://evil.example", "//evil.example", "/\\evil.example", "share", 1]) {
     expect(safeNext(next)).toBeUndefined();

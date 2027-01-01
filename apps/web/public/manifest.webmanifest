@@ -1,6 +1,6 @@
 {
-  "name": "Spotarr",
-  "short_name": "Spotarr",
+  "name": "ClipCue",
+  "short_name": "ClipCue",
   "description": "What you spotted, identified and added to your library.",
   "start_url": "/",
   "scope": "/",

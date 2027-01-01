@@ -49,7 +49,7 @@ export function DeleteShareButton({ share }: { share: Share }) {
             Delete this Share?
           </h2>
           <p className="text-sm text-text-muted">
-            Its candidates, frames and additions leave Spotarr's history and stats. What was already
+            Its candidates, frames and additions leave ClipCue's history and stats. What was already
             requested in Seerr stays there.
           </p>
           {remove.error && <p className="text-sm text-status-error">{remove.error.rawMessage}</p>}

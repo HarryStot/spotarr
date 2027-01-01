@@ -1,10 +1,10 @@
-# Spotarr as a Home Assistant app: https://contributors.home-assistant.io/apps/reference/configuration/
-name: Spotarr
+# ClipCue as a Home Assistant app: https://contributors.home-assistant.io/apps/reference/configuration/
+name: ClipCue
 slug: spotarr
 description: Share a reel from your phone, find the movie or TV show in it
 url: https://github.com/HarryStot/spotarr
 # Also the image's tag. Raise it to release: Home Assistant only offers an update when it changes.
-version: "2027.1.1"
+version: "2027.1.2"
 image: ghcr.io/harrystot/spotarr
 arch:
   - aarch64

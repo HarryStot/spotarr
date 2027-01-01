@@ -1,7 +1,7 @@
 #!/bin/sh
-# Starts Spotarr, with Tailscale beside it to open /instagram, and nothing else, to the internet.
+# Starts ClipCue, with Tailscale beside it to open /instagram, and nothing else, to the internet.
 
-# Restarted if it stops: Spotarr works without it, only the Instagram messages need it.
+# Restarted if it stops: ClipCue works without it, only the Instagram messages need it.
 # In userspace, it needs no privilege from Home Assistant. /data keeps its sign-in.
 keep_tailscale_running() {
   while true; do

@@ -14,7 +14,7 @@ export function SeerrSection({ form }: { form: Form }) {
     >
       <SubHeading
         title="Connection"
-        description="Where Spotarr checks the library and sends requests."
+        description="Where ClipCue checks the library and sends requests."
       />
       <TextField form={form} name="seerr.url" label="URL" placeholder="http://seerr:5055" />
       <SecretField

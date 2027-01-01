@@ -35,12 +35,12 @@ function Showcase() {
     <div className="flex flex-col justify-center gap-10 border-b border-border bg-surface p-8 sm:p-12 lg:border-r lg:border-b-0 lg:p-16">
       <div className="flex items-center gap-3">
         <img src={logo} alt="" className="size-12 lg:size-16" />
-        <span className="font-display text-3xl font-semibold lg:text-4xl">Spotarr</span>
+        <span className="font-display text-3xl font-semibold lg:text-4xl">ClipCue</span>
       </div>
       <div className="flex flex-col gap-3">
         <p className="text-2xl font-semibold lg:text-3xl">Share a link. Get the film.</p>
         <p className="max-w-md text-text-muted">
-          Spotarr finds the movies and shows a link is about, and adds them to your library.
+          ClipCue finds the movies and shows a link is about, and adds them to your library.
         </p>
       </div>
       <ul className="hidden flex-col gap-4 sm:flex">
@@ -137,15 +137,15 @@ function SignInForm() {
       <div className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4 text-sm">
         <p className="font-medium">Where is my token?</p>
         <p className="text-text-muted">
-          Spotarr generated it on its first start. You never choose it: you copy it.
+          ClipCue generated it on its first start. You never choose it: you copy it.
         </p>
         <ul className="flex flex-col gap-1 text-text-muted">
           <li>
             <span className="font-medium text-text">On Umbrel:</span> it is the default password
-            shown on Spotarr's page in umbrelOS.
+            shown on ClipCue's page in umbrelOS.
           </li>
           <li>
-            <span className="font-medium text-text">With Docker:</span> Spotarr prints it in its
+            <span className="font-medium text-text">With Docker:</span> ClipCue prints it in its
             logs at every start,{" "}
             <code className="font-mono text-xs">docker compose logs spotarr</code>.
           </li>
@@ -159,6 +159,6 @@ function SignInForm() {
 // refusing the call) is not the token's fault: say what happened instead.
 function loginErrorOf(error: unknown): string {
   const connectError = ConnectError.from(error);
-  if (connectError.code === Code.Unauthenticated) return "This is not Spotarr's token.";
-  return `Spotarr could not check the token: ${connectError.rawMessage}`;
+  if (connectError.code === Code.Unauthenticated) return "This is not ClipCue's token.";
+  return `ClipCue could not check the token: ${connectError.rawMessage}`;
 }

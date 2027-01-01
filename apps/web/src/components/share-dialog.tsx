@@ -46,7 +46,7 @@ export function ShareDialog({ open, onClose }: { open: boolean; onClose: () => v
           <div>
             <h2 className="text-lg font-semibold">Share a link</h2>
             <p className="mt-1 text-sm text-text-muted">
-              A video, an article, a film's page: Spotarr finds the films and shows it is about.
+              A video, an article, a film's page: ClipCue finds the films and shows it is about.
             </p>
           </div>
           <button

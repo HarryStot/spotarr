@@ -61,7 +61,7 @@ function SharePage() {
   if (send.error) {
     return (
       <div className="flex flex-col items-start gap-3">
-        <p className="text-status-error">Not sent to Spotarr: {send.error.message}</p>
+        <p className="text-status-error">Not sent to ClipCue: {send.error.message}</p>
         <button
           type="button"
           onClick={() => send.mutate()}
@@ -79,5 +79,5 @@ function SharePage() {
   if (send.data?.length === 0) {
     return <p className="text-text-muted">Nothing to identify was shared.</p>;
   }
-  return <p className="text-text-muted">Sending to Spotarr…</p>;
+  return <p className="text-text-muted">Sending to ClipCue…</p>;
 }

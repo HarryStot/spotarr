@@ -55,7 +55,7 @@ test("a long list keeps the best ones, within Meta's 1000 bytes", () => {
   expect(Buffer.byteLength(text)).toBeLessThanOrEqual(1000);
   expect(text).toStartWith("🍿 10 titles found\n\n1. 🎬 é");
   expect(text).toContain("\n4. 🎬 é");
-  expect(text).toEndWith("\n…and 6 more in Spotarr");
+  expect(text).toEndWith("\n…and 6 more in ClipCue");
 });
 
 test("nothing found and a failure are answered too", () => {

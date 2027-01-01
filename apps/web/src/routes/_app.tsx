@@ -61,7 +61,7 @@ function AppLayout() {
             className="flex shrink-0 items-center gap-2 font-display text-lg font-semibold"
           >
             <img src={logo} alt="" className="size-6 shrink-0" />
-            Spotarr
+            ClipCue
           </Link>
           {/* On a phone the pages are in the tab bar, at the bottom. */}
           <nav className="hidden gap-1 text-sm sm:flex">

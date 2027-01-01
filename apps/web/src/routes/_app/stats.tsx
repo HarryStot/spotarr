@@ -16,7 +16,7 @@ function StatsPage() {
       <div>
         <h1 className="text-3xl font-semibold">Stats</h1>
         <p className="mt-1 hidden text-text-muted sm:block">
-          What Spotarr found and added since the first share.
+          What ClipCue found and added since the first share.
         </p>
       </div>
       {isPending && <p className="text-text-muted">Loading…</p>}

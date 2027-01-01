@@ -10,7 +10,7 @@ export function ExtractionSection({ form }: { form: Form }) {
       id="extraction"
       icon={<Film aria-hidden className="size-5" />}
       title="Extraction"
-      description="How Spotarr reads shared videos."
+      description="How ClipCue reads shared videos."
     >
       <Field
         form={form}

@@ -45,7 +45,7 @@ export function CollectionSection({ form, unsaved }: { form: Form; unsaved: bool
       icon={<FolderHeart aria-hidden className="size-5" />}
       title="Jellyfin collection"
       description="Spotted titles, from download until watched."
-      info="Shows under Collections in Jellyfin and JellyTV. Spotarr manages it: titles added by hand are removed. Syncs every 15 minutes and when Seerr reports a title available."
+      info="Shows under Collections in Jellyfin and JellyTV. ClipCue manages it: titles added by hand are removed. Syncs every 15 minutes and when Seerr reports a title available."
     >
       {form.values["jellyfin.url"] ? (
         <>

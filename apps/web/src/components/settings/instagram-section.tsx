@@ -10,7 +10,7 @@ export function InstagramSection({ form }: { form: Form }) {
       id="instagram"
       icon={<MessageCircle aria-hidden className="size-5" />}
       title="Instagram"
-      description="Send reels by message to an account of Spotarr's own. Optional."
+      description="Send reels by message to an account of ClipCue's own. Optional."
       info='A reel, a post, a picture or a title sent to that account is identified, and answered there with the titles found; answer "add" or "watched" to update Refract. Only your own messages are read. The README says how to set up the Meta app.'
       action={<ConnectionState name="Instagram" />}
     >
@@ -31,7 +31,7 @@ export function InstagramSection({ form }: { form: Form }) {
         label="Callback URL"
         value={`${window.location.origin}/instagram/webhook`}
         secret={false}
-        hint="Change it to the address Meta reaches Spotarr at, open to the internet."
+        hint="Change it to the address Meta reaches ClipCue at, open to the internet."
       />
       <CopyField
         id="instagram-verify-token"

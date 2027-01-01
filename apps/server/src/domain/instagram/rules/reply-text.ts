@@ -34,7 +34,7 @@ export function replyText(
   titles: ReplyTitle[],
 ): { text: string; shown: Candidate[] } {
   if (share.identification.status === "FAILED") {
-    return { text: "⚠️ Something went wrong with this one. Spotarr's history says why.", shown: [] };
+    return { text: "⚠️ Something went wrong with this one. ClipCue's history says why.", shown: [] };
   }
   const candidates = titles.map((title) => title.candidate);
   const [only, ...others] = titles.map((title) => describe(title, share));
@@ -48,7 +48,7 @@ export function replyText(
   if (fits(full)) return { text: full, shown: candidates };
 
   // Too long: the best ones, and how many are missing.
-  const missing = (count: number) => `…and ${count} more in Spotarr`;
+  const missing = (count: number) => `…and ${count} more in ClipCue`;
   const kept = [heading];
   for (const [i, block] of blocks.entries()) {
     if (!fits([...kept, block, missing(blocks.length - i - 1)].join("\n\n"))) break;

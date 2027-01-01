@@ -75,7 +75,7 @@ function SettingsPage() {
       <div>
         <h1 className="text-3xl font-semibold">Settings</h1>
         <p className="mt-1 hidden text-text-muted sm:block">
-          Everything Spotarr needs, saved on the server.
+          Everything ClipCue needs, saved on the server.
         </p>
       </div>
       {error && <p className="text-status-error">{error.message}</p>}

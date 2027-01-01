@@ -28,7 +28,7 @@ export function McpUrlField({ form }: { form: Form }) {
       id="mcp-url"
       label="MCP URL"
       value={`${window.location.origin}/mcp?token=${token}`}
-      hint="Paste it in your MCP client. Change the address if the client reaches Spotarr another way."
+      hint="Paste it in your MCP client. Change the address if the client reaches ClipCue another way."
     >
       <RegenerateButton
         id="regenerate-mcp"

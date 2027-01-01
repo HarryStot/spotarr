@@ -48,7 +48,7 @@ export function SeerrWebhookFields({ form }: { form: Form }) {
           label="Webhook URL"
           value={`${window.location.origin}/seerr/webhook`}
           secret={false}
-          hint="Change it if Seerr reaches Spotarr at another address."
+          hint="Change it if Seerr reaches ClipCue at another address."
         />
         <CopyField
           id="seerr-token"

@@ -53,7 +53,7 @@ const PRIVACY = `<!doctype html>
 </head>
 <body>
 <h1>Privacy policy</h1>
-<p>This is a personal, non-commercial app used by its owner only. It connects one Instagram account to Spotarr, a program the owner runs at home, to find which film or TV show a reel is about.</p>
+<p>This is a personal, non-commercial app used by its owner only. It connects one Instagram account to ClipCue, a program the owner runs at home, to find which film or TV show a reel is about.</p>
 <h2>What it receives</h2>
 <p>The messages sent to that Instagram account: the sender's Instagram username, the message's text, and the shared reel, post or picture.</p>
 <h2>What it does with them</h2>
